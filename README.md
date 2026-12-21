@@ -2,7 +2,7 @@
 
 The Context Authority Registry (CAR) is an open companion specification to the [Context Retrieval Protocol (CRP)](https://github.com/context-retrieval-protocol/crp-specification). It defines how Context Authorities register their identity, authority scope, capabilities and interaction endpoints so that agents can discover them.
 
-> **Status:** No normative requirements have been published yet. Normative text is added to [`specification/`](specification/) only after it has been proposed, reviewed and accepted. Until then, the topics below describe the areas the specification is intended to cover; they are not requirements.
+> **Status:** Working draft. [Working Draft 0.3](specification/context-authority-registry.md) (21 December 2026) is published for review. It is not a released version: its requirements may still change, and its open design questions are listed in section 20.
 
 ## Areas the specification covers
 
