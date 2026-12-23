@@ -1,6 +1,8 @@
 # Context Authority Registry (CAR)
 
-**Working Draft 0.3**<br>**December 21, 2026**<br>**Status:** Consolidated Working Draft
+**Working Draft 0.1**\
+**December 23, 2026**\
+**Status:** Consolidated Working Draft
 
 ## 1. Abstract
 
@@ -270,7 +272,7 @@ A CAD MUST distinguish publisher-declared information from information independe
 | `name` | Human-readable name. |
 | `description` | Description of the Context Authority and its purpose. |
 | `domains` | Information Domains within its declared authority scope. |
-| `scope` | Explicit description of authority boundaries and limitations. |
+| `scope` | Explicit description of authority boundaries and limitations, including the identifiers of the Resource Types the authority controls. |
 | `semanticModel` | Discovery reference and protocol information for obtaining the authority's semantic model through CRP. |
 | `mcpEndpoints` | MCP endpoints through which the authority can be accessed. |
 | `protocolSupport` | Applicable MCP and CRP versions supported by the authority. |
@@ -302,7 +304,7 @@ The semantic-model reference MUST provide sufficient information to establish th
 
 The reference MAY include a CRP-addressable URI, a semantic-model entry reference, supported CRP version information or other protocol-defined discovery metadata.
 
-The exact structure of this reference is to be defined by the CRP and CAR schemas. CAR MUST NOT prescribe a vendor-specific catalogue format or require the registry to store a complete copy of the semantic model.
+The structure of the CAD semantic-model reference is defined by the CAD schema in this specification. CRP defines the semantic-model discovery and interaction semantics used after the consumer connects to the Context Authority. CAR MUST NOT prescribe a vendor-specific catalogue format or require the registry to store a complete copy of the semantic model.
 
 ### 8.4 Resource Types, Relationship Types and Capabilities Are Not String Keywords
 
@@ -312,13 +314,664 @@ The CAD MAY include identifiers or summaries for indexing and discovery. Such id
 
 The authoritative definitions remain with the Context Authority. A registry MAY index or cache selected metadata to support discovery, but MUST preserve the source authority, definition identity, version and provenance. A cached or indexed summary MUST NOT silently replace the authoritative definition.
 
-### 8.5 Illustrative CAD
+### 8.5 Normative CAD JSON Schema
 
-The following is an illustrative conceptual record, not a finalized JSON Schema. It intentionally uses structured semantic-model discovery information rather than treating resource types and capabilities as unqualified strings.
+This specification defines the machine-validatable structure of a Context Authority Description (CAD). The schema below is authoritative for the CAD object exchanged during registration, discovery and description retrieval.
+
+The schema uses JSON Schema Draft 2020-12. Implementations MUST validate CAD documents against this schema and MUST reject documents that violate its required fields, types, enumerations or structural constraints. Implementations MAY define additional namespaced extension properties under `extensions`. They MUST NOT add unnamespaced properties to the core CAD object.
+
+The schema defines the registration description, not proof that the publisher's authority claims are true. Declared information and independently verified information remain distinct.
+
+Schema file: [`schemas/cad/0.10/cad.schema.json`](../schemas/cad/0.10/cad.schema.json) · Example: [`examples/cad/0.10/cad.example.json`](../examples/cad/0.10/cad.example.json)
 
 ```json
 {
-  "authorityId": "urn:car:example:architecture",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json",
+  "title": "Context Authority Description",
+  "description": "Machine-readable description of a Context Authority registered with a CAR-compatible registry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "authorityId",
+    "name",
+    "description",
+    "domains",
+    "scope",
+    "semanticModel",
+    "capabilities",
+    "mcpEndpoints",
+    "protocolSupport",
+    "version",
+    "status"
+  ],
+  "properties": {
+    "authorityId": {
+      "$ref": "#/$defs/authorityId"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/informationDomain"
+      },
+      "uniqueItems": true
+    },
+    "scope": {
+      "$ref": "#/$defs/authorityScope"
+    },
+    "semanticModel": {
+      "$ref": "#/$defs/semanticModelReference"
+    },
+    "capabilities": {
+      "type": "array",
+      "description": "Explicit declarations of the CRP capabilities supported or not supported by this Context Authority. Every CAD MUST explicitly declare context.graph and context.intent support status.",
+      "items": {
+        "$ref": "#/$defs/capabilityDeclaration"
+      },
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "capabilityId": {"const": "urn:crp:capability:context-graph"}
+            },
+            "required": ["capabilityId", "supported"]
+          },
+          "minContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "capabilityId": {"const": "urn:crp:capability:context-intent"}
+            },
+            "required": ["capabilityId", "supported"]
+          },
+          "minContains": 1
+        }
+      ]
+    },
+    "mcpEndpoints": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/mcpEndpoint"
+      },
+      "uniqueItems": true
+    },
+    "protocolSupport": {
+      "$ref": "#/$defs/protocolSupport"
+    },
+    "version": {
+      "$ref": "#/$defs/cadVersion"
+    },
+    "status": {
+      "$ref": "#/$defs/authorityStatus"
+    },
+    "publisher": {
+      "$ref": "#/$defs/publisher"
+    },
+    "documentation": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/documentationReference"
+      },
+      "uniqueItems": true
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verification": {
+      "$ref": "#/$defs/verification"
+    },
+    "resourceReferences": {
+      "type": "array",
+      "description": "Optional references that further delimit the resources or collections within the authority scope. These references do not replace the scope declaration.",
+      "items": {
+        "$ref": "#/$defs/resourceReference"
+      },
+      "uniqueItems": true
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Namespaced extension properties. Extension semantics are defined by the extension publisher.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9._-]*:[A-Za-z][A-Za-z0-9._-]*$"
+      },
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "authorityId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "format": "uri",
+      "description": "Persistent identifier of the Context Authority. It is independent of endpoint and publisher identity."
+    },
+    "informationDomain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "vocabulary": {
+          "$ref": "#/$defs/definitionReference"
+        }
+      }
+    },
+    "authorityScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "resourceTypeIds"],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "uniqueItems": true
+        },
+        "resourceTypeIds": {
+          "type": "array",
+          "description": "Identifiers of the Information Resource Types the Context Authority controls. Each identifier MUST resolve to a definition exposed by the Context Authority through CRP.",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uniqueItems": true
+        },
+        "inclusions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "uniqueItems": true
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "uniqueItems": true
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scopeBoundary"
+          }
+        }
+      }
+    },
+    "scopeBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimension", "value"],
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      }
+    },
+    "semanticModelReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocol", "discovery"],
+      "properties": {
+        "protocol": {
+          "const": "CRP"
+        },
+        "discovery": {
+          "$ref": "#/$defs/discoveryReference"
+        },
+        "definitionCategories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "resource-type",
+              "relationship-type",
+              "capability",
+              "schema",
+              "vocabulary",
+              "extension"
+            ]
+          }
+        },
+        "semanticModelVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "discoveryReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri"],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "capabilityId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "endpointIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "mcpEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpointId", "uri", "transport"],
+      "properties": {
+        "endpointId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "transport": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "protocolVersions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mcp": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "crp": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "authoritySelector": {
+          "type": "object",
+          "description": "Required by the endpoint's routing contract when multiple Context Authorities share this endpoint.",
+          "additionalProperties": false,
+          "properties": {
+            "parameter": {
+              "type": "string",
+              "minLength": 1
+            },
+            "location": {
+              "type": "string",
+              "enum": ["initialization", "request", "header", "other"]
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          "required": ["parameter", "location"]
+        },
+        "capabilityIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uniqueItems": true
+        },
+        "authentication": {
+          "$ref": "#/$defs/authenticationRequirements"
+        },
+        "connectionRequirements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "unavailable", "degraded", "unknown"]
+        }
+      }
+    },
+    "authenticationRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "documentationUri": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "protocolSupport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mcp", "crp"],
+      "properties": {
+        "mcp": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "crp": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "capabilityDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capabilityId", "supported"],
+      "properties": {
+        "capabilityId": {
+          "type": "string",
+          "format": "uri",
+          "description": "Persistent identifier of the CRP capability definition."
+        },
+        "supported": {
+          "type": "boolean",
+          "description": "Whether this Context Authority supports the capability within its declared scope."
+        },
+        "versions": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "limitations": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1, "maxLength": 2048},
+          "uniqueItems": true
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {"type": "string", "format": "uri"},
+          "uniqueItems": true
+        },
+        "definitionUri": {
+          "type": "string",
+          "format": "uri",
+          "description": "CRP-addressable reference to the authoritative machine-interpretable capability definition hosted by the Context Authority."
+        }
+      }
+    },
+    "cadVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "authorityStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registration", "operation"],
+      "properties": {
+        "registration": {
+          "type": "string",
+          "enum": ["pending", "active", "suspended", "deprecated", "withdrawn"]
+        },
+        "operation": {
+          "type": "string",
+          "enum": ["available", "unavailable", "degraded", "unknown"]
+        },
+        "statusDescription": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "effectiveAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["publisherId", "name"],
+      "properties": {
+        "publisherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      }
+    },
+    "documentationReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri"],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "mediaType": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": ["not-verified", "pending", "verified", "rejected", "expired"]
+        },
+        "verifiedClaims": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "verifierId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidenceReferences": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "resourceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri"],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "resourceTypeId": {
+          "type": "string",
+          "format": "uri"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      }
+    },
+    "definitionReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri"],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
+```
+
+The `definitionCategories` property is a list of category identifiers, not a substitute for semantic definitions. Each category indicates which classes of definitions can be discovered through the CRP discovery reference. The actual Resource Type, Relationship Type and Capability definitions remain authoritative at the Context Authority.
+
+The `authoritySelector` property is relevant only where an endpoint is shared by multiple Context Authorities. The endpoint's routing contract MUST make the selector unambiguous. A consumer MUST NOT guess the authority-selection mechanism.
+
+The CAD `capabilities` array is the explicit declaration of the Context Authority's supported CRP capabilities. Each entry MUST identify a capability by its persistent identifier and MUST state whether it is supported. An entry with `supported: false` communicates that the capability is recognized but not supported by this authority. Omission does not establish support.
+
+At minimum, the core capability identifiers used by this specification are:
+
+- `urn:crp:capability:context-resolution`
+- `urn:crp:capability:context-lenses`
+- `urn:crp:capability:context-graph`
+- `urn:crp:capability:context-intent`
+
+The `context-resolution` capability supports query interactions and progressive contextual resolution. The `context-graph` capability supports construction and return of Context Graphs or subgraphs. The `context-intent` capability supports intent interactions. A Context Authority MAY support query interactions without supporting intent interactions. A consumer MUST NOT infer `context-intent` support from `context-resolution` support.
+
+Capability definitions remain authoritative at the Context Authority and are discoverable through CRP. The CAD declaration advertises support; it does not replace the machine-interpretable capability definition.
+
+### 8.6 CAD Example Conforming to the Schema
+
+Example file: [`examples/cad/0.10/cad.example.json`](../examples/cad/0.10/cad.example.json)
+
+```json
+{
+  "authorityId": "urn:example:context-authority:enterprise-architecture",
   "name": "Enterprise Architecture Authority",
   "description": "Context Authority for enterprise architecture governance information.",
   "domains": [
@@ -330,38 +983,93 @@ The following is an illustrative conceptual record, not a finalized JSON Schema.
   ],
   "scope": {
     "description": "Architectural governance information controlled by the authority.",
+    "resourceTypeIds": [
+      "urn:example:resource-type:architecture-decision"
+    ],
     "limitations": [
       "Does not claim authority over enterprise HR, procurement or financial policies."
     ]
   },
   "semanticModel": {
     "protocol": "CRP",
-    "discovery": "Available through the CRP interface exposed by the registered MCP endpoint.",
+    "discovery": {
+      "uri": "https://example.com/crp/semantic-model",
+      "description": "CRP semantic-model discovery entry point.",
+      "endpointIds": ["primary"]
+    },
     "definitionCategories": [
       "resource-type",
       "relationship-type",
-      "capability"
+      "capability",
+      "schema"
     ]
   },
+  "capabilities": [
+    {
+      "capabilityId": "urn:crp:capability:context-resolution",
+      "supported": true,
+      "versions": ["0.7"],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-resolution"
+    },
+    {
+      "capabilityId": "urn:crp:capability:context-lenses",
+      "supported": true,
+      "versions": ["0.7"],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-lenses"
+    },
+    {
+      "capabilityId": "urn:crp:capability:context-graph",
+      "supported": false,
+      "versions": ["0.7"],
+      "limitations": ["Context Graph construction and retrieval are not supported by this authority."],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-graph"
+    },
+    {
+      "capabilityId": "urn:crp:capability:context-intent",
+      "supported": false,
+      "versions": ["0.7"],
+      "limitations": ["Intent interactions are not supported by this authority."],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-intent"
+    }
+  ],
   "mcpEndpoints": [
     {
+      "endpointId": "primary",
       "uri": "https://example.com/mcp",
-      "transport": "streamable-http"
+      "transport": "streamable-http",
+      "protocolVersions": {
+        "mcp": ["version-to-be-specified"],
+        "crp": ["0.7"]
+      },
+      "capabilityIds": [
+        "urn:crp:capability:context-resolution"
+      ],
+      "authentication": {
+        "required": true,
+        "schemes": ["oauth2"]
+      },
+      "status": "available"
     }
   ],
   "protocolSupport": {
     "mcp": ["version-to-be-specified"],
-    "crp": ["version-to-be-specified"]
+    "crp": ["0.7"]
   },
-  "version": "1.0",
+  "version": "1.0.0",
   "status": {
     "registration": "active",
     "operation": "available"
+  },
+  "publisher": {
+    "publisherId": "urn:example:publisher:architecture-office",
+    "name": "Architecture Office"
+  },
+  "updatedAt": "2026-12-23T15:00:00Z",
+  "verification": {
+    "state": "not-verified"
   }
 }
 ```
-
-The values and field names in this example are illustrative. The formal CAD schema and exact CRP discovery references remain to be specified.
 
 ## 9. Authority Scope and Information Resource Declaration
 
@@ -375,7 +1083,7 @@ The declaration of an Information Domain alone MUST NOT imply authority over eve
 
 Authority scope MUST be understood in relation to the Information Resources over which the Context Authority exercises control.
 
-A Context Authority MUST make its supported Resource Type definitions discoverable through CRP. Where appropriate, it MAY additionally identify specific Information Resources, collections, namespaces, classifications or other scope-defining references in its CAD.
+A Context Authority MUST make its supported Resource Type definitions discoverable through CRP. It MUST identify the Resource Types it controls in the scope of its CAD. Where appropriate, it MAY additionally identify specific Information Resources, collections, namespaces, classifications or other scope-defining references in its CAD.
 
 A Context Authority MUST NOT claim authority over Information Resources that it cannot control.
 
@@ -413,9 +1121,9 @@ CAR does not define the internal structure of the semantic model or duplicate it
 
 The semantic model MUST support discovery of, at minimum, the following categories where they are applicable to the Context Authority:
 
-1. **Resource Type definitions** --- define classes of Context Resources and their semantics.
-2. **Relationship Type definitions** --- define semantic relationships and the types of entities or resources that may participate in them.
-3. **Capability definitions** --- define contextual operations or functions supported by the Context Authority.
+1. **Resource Type definitions** — define classes of Context Resources and their semantics.
+2. **Relationship Type definitions** — define semantic relationships and the types of entities or resources that may participate in them.
+3. **Capability definitions** — define contextual operations or functions supported by the Context Authority.
 
 A Context Authority MAY expose additional categories of semantic definitions.
 
@@ -750,6 +1458,425 @@ A registry MUST distinguish between a complete result set, a partial result set 
 
 A client MUST NOT interpret an incomplete result set as proof that no additional matching Context Authorities exist.
 
+### 13.9 Registry Interface Schemas
+
+This section defines the logical request and response objects used by the CAR discovery interface. These objects are carried using MCP mechanisms. They do not define new transport messages or replace MCP's JSON-RPC envelope.
+
+The logical operation identifiers below are stable CAR operation identifiers. The exact MCP Tool names and capability advertisement binding MUST be declared by a CAR implementation and MUST be discoverable through its MCP interface. A client MUST NOT infer support from a tool name alone.
+
+#### 13.9.1 Authority Discovery Request
+
+A discovery request identifies criteria for finding Context Authorities. All criteria are optional, but at least one criterion MUST be supplied. A registry MUST return all matching records within the requested result window and MUST NOT silently rank or suppress matches based on an undisclosed preference model.
+
+Schema file: [`schemas/car/0.10/authority-discovery-request.schema.json`](../schemas/car/0.10/authority-discovery-request.schema.json) · Example: [`examples/car/0.10/authority-discovery-request.example.json`](../examples/car/0.10/authority-discovery-request.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/authority-discovery-request.schema.json",
+  "title": "CAR Authority Discovery Request",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "authorityIds": {
+      "type": "array",
+      "items": {"type": "string", "format": "uri"},
+      "uniqueItems": true
+    },
+    "domains": {
+      "type": "array",
+      "items": {"type": "string", "format": "uri"},
+      "uniqueItems": true
+    },
+    "resourceTypeIds": {
+      "type": "array",
+      "items": {"type": "string", "format": "uri"},
+      "uniqueItems": true,
+      "description": "Identifiers used as discovery criteria. Definitions remain hosted by the relevant Context Authorities."
+    },
+    "relationshipTypeIds": {
+      "type": "array",
+      "items": {"type": "string", "format": "uri"},
+      "uniqueItems": true
+    },
+    "capabilityIds": {
+      "type": "array",
+      "items": {"type": "string", "format": "uri"},
+      "uniqueItems": true
+    },
+    "textQuery": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "protocolRequirements": {
+      "$ref": "#/$defs/protocolRequirements"
+    },
+    "registrationStatuses": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["pending", "active", "suspended", "deprecated", "withdrawn"]
+      },
+      "uniqueItems": true
+    },
+    "verificationStates": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["not-verified", "pending", "verified", "rejected", "expired"]
+      },
+      "uniqueItems": true
+    },
+    "page": {
+      "$ref": "#/$defs/pageRequest"
+    }
+  },
+  "anyOf": [
+    {"required": ["authorityIds"]},
+    {"required": ["domains"]},
+    {"required": ["resourceTypeIds"]},
+    {"required": ["relationshipTypeIds"]},
+    {"required": ["capabilityIds"]},
+    {"required": ["textQuery"]}
+  ],
+  "$defs": {
+    "protocolRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mcp": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "crp": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "pageRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pageSize": {"type": "integer", "minimum": 1, "maximum": 200},
+        "cursor": {"type": "string", "minLength": 1, "maxLength": 4096}
+      }
+    }
+  }
+}
+```
+
+#### 13.9.2 Authority Discovery Response
+
+A discovery response returns CAD records or compact CAD summaries. A consumer that requires the complete authoritative description MUST use the description retrieval operation. A registry MUST identify whether each returned item is complete or a summary.
+
+Schema file: [`schemas/car/0.10/authority-discovery-response.schema.json`](../schemas/car/0.10/authority-discovery-response.schema.json) · Example: [`examples/car/0.10/authority-discovery-response.example.json`](../examples/car/0.10/authority-discovery-response.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/authority-discovery-response.schema.json",
+  "title": "CAR Authority Discovery Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["results", "page"],
+  "properties": {
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["authorityId", "representation", "cad"],
+        "properties": {
+          "authorityId": {"type": "string", "format": "uri"},
+          "representation": {"type": "string", "enum": ["complete", "summary"]},
+          "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json"},
+          "summary": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Registry-provided summary. It is not authoritative and MUST identify the source CAD version when used."
+          },
+          "sourceRegistry": {"type": "string", "format": "uri"},
+          "retrievedAt": {"type": "string", "format": "date-time"}
+        },
+        "oneOf": [
+          {"properties": {"representation": {"const": "complete"}}, "required": ["cad"]},
+          {"properties": {"representation": {"const": "summary"}}, "required": ["summary"]}
+        ]
+      }
+    },
+    "page": {"$ref": "#/$defs/pageResponse"},
+    "warnings": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1}
+    }
+  },
+  "$defs": {
+    "pageResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pageSize", "hasMore"],
+      "properties": {
+        "pageSize": {"type": "integer", "minimum": 1, "maximum": 200},
+        "hasMore": {"type": "boolean"},
+        "nextCursor": {"type": "string", "minLength": 1, "maxLength": 4096}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"hasMore": {"const": true}}, "required": ["hasMore"]},
+          "then": {"required": ["nextCursor"]}
+        }
+      ]
+    }
+  }
+}
+```
+
+#### 13.9.3 Description Retrieval Request and Response
+
+The retrieval request identifies one persistent Context Authority identifier. The response returns the complete CAD and identifies the registry from which it was obtained.
+
+Schema file: [`schemas/car/0.10/authority-description-request.schema.json`](../schemas/car/0.10/authority-description-request.schema.json) · Example: [`examples/car/0.10/authority-description-request.example.json`](../examples/car/0.10/authority-description-request.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/authority-description-request.schema.json",
+  "title": "CAR Authority Description Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authorityId"],
+  "properties": {
+    "authorityId": {"type": "string", "format": "uri"},
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional exact CAD version. If omitted, the registry returns the current published version."
+    }
+  }
+}
+```
+
+Schema file: [`schemas/car/0.10/authority-description-response.schema.json`](../schemas/car/0.10/authority-description-response.schema.json) · Example: [`examples/car/0.10/authority-description-response.example.json`](../examples/car/0.10/authority-description-response.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/authority-description-response.schema.json",
+  "title": "CAR Authority Description Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cad", "sourceRegistry", "retrievedAt"],
+  "properties": {
+    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json"},
+    "sourceRegistry": {"type": "string", "format": "uri"},
+    "retrievedAt": {"type": "string", "format": "date-time"},
+    "verification": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json#/$defs/verification"}
+  }
+}
+```
+
+#### 13.9.4 Endpoint Retrieval Request and Response
+
+Endpoint retrieval MAY be used when a discovery client needs endpoint information separately from the CAD. The response MUST preserve the association between the endpoint and its Context Authority.
+
+Schema file: [`schemas/car/0.10/endpoint-retrieval-request.schema.json`](../schemas/car/0.10/endpoint-retrieval-request.schema.json) · Example: [`examples/car/0.10/endpoint-retrieval-request.example.json`](../examples/car/0.10/endpoint-retrieval-request.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/endpoint-retrieval-request.schema.json",
+  "title": "CAR Endpoint Retrieval Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authorityId"],
+  "properties": {
+    "authorityId": {"type": "string", "format": "uri"},
+    "endpointIds": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    }
+  }
+}
+```
+
+Schema file: [`schemas/car/0.10/endpoint-retrieval-response.schema.json`](../schemas/car/0.10/endpoint-retrieval-response.schema.json) · Example: [`examples/car/0.10/endpoint-retrieval-response.example.json`](../examples/car/0.10/endpoint-retrieval-response.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/endpoint-retrieval-response.schema.json",
+  "title": "CAR Endpoint Retrieval Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authorityId", "endpoints", "retrievedAt"],
+  "properties": {
+    "authorityId": {"type": "string", "format": "uri"},
+    "endpoints": {
+      "type": "array",
+      "items": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json#/$defs/mcpEndpoint"}
+    },
+    "retrievedAt": {"type": "string", "format": "date-time"}
+  }
+}
+```
+
+#### 13.9.5 Registration Submission and Update
+
+Registration submission and update are registry-management operations. They are distinct from public or consumer discovery. A registry MUST authenticate and authorize the publisher before accepting these operations.
+
+The submission and update request carries a complete CAD document. Updates replace the submitted CAD representation as a whole unless a registry explicitly advertises a separately defined patch capability. A registry MUST NOT silently merge conflicting fields.
+
+Schema file: [`schemas/car/0.10/registration-request.schema.json`](../schemas/car/0.10/registration-request.schema.json) · Example: [`examples/car/0.10/registration-request.example.json`](../examples/car/0.10/registration-request.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/registration-request.schema.json",
+  "title": "CAR Registration Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cad", "operation"],
+  "properties": {
+    "operation": {"type": "string", "enum": ["register", "update"]},
+    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json"},
+    "expectedVersion": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Required for update to prevent lost updates."
+    },
+    "registrationEvidence": {
+      "type": "array",
+      "items": {"type": "string", "format": "uri"},
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"operation": {"const": "update"}}, "required": ["operation"]},
+      "then": {"required": ["expectedVersion"]}
+    }
+  ]
+}
+```
+
+Schema file: [`schemas/car/0.10/registration-response.schema.json`](../schemas/car/0.10/registration-response.schema.json) · Example: [`examples/car/0.10/registration-response.example.json`](../examples/car/0.10/registration-response.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/registration-response.schema.json",
+  "title": "CAR Registration Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authorityId", "result", "cadVersion", "recordedAt"],
+  "properties": {
+    "authorityId": {"type": "string", "format": "uri"},
+    "result": {"type": "string", "enum": ["accepted", "rejected", "pending-review"]},
+    "cadVersion": {"type": "string", "minLength": 1},
+    "recordedAt": {"type": "string", "format": "date-time"},
+    "message": {"type": "string", "maxLength": 4096},
+    "validationErrors": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/validationError"}
+    }
+  },
+  "$defs": {
+    "validationError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "code", "message"],
+      "properties": {
+        "path": {"type": "string"},
+        "code": {"type": "string"},
+        "message": {"type": "string"}
+      }
+    }
+  }
+}
+```
+
+#### 13.9.6 Registry Error Object
+
+Errors returned by CAR operations MUST distinguish invalid requests, authorization failures, unknown authorities, conflicts and temporary registry failures. The error object below is the CAR application-level error payload. MCP and JSON-RPC errors continue to follow their native protocol requirements.
+
+Schema file: [`schemas/car/0.10/error.schema.json`](../schemas/car/0.10/error.schema.json) · Example: [`examples/car/0.10/error.example.json`](../examples/car/0.10/error.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/error.schema.json",
+  "title": "CAR Error",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "message", "retryable"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "invalid-request",
+        "invalid-cad",
+        "authority-not-found",
+        "registration-conflict",
+        "version-conflict",
+        "publisher-unauthorized",
+        "operation-not-supported",
+        "registry-unavailable",
+        "internal-error"
+      ]
+    },
+    "message": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "retryable": {"type": "boolean"},
+    "details": {"type": "array", "items": {"type": "string"}},
+    "correlationId": {"type": "string", "minLength": 1}
+  }
+}
+```
+
+#### 13.9.7 Pagination Semantics
+
+A registry MUST provide stable cursor-based pagination for discovery results. A cursor MUST be opaque to the client and bound to the discovery criteria and registry state from which it was issued. A consumer MUST use the returned cursor without modifying it.
+
+A registry MUST set `hasMore` to `true` when additional results are available and MUST provide `nextCursor` in that case. When no further results are available, it MUST set `hasMore` to `false` and omit `nextCursor`.
+
+A registry SHOULD preserve a consistent result snapshot across pages. If snapshot consistency cannot be provided, the registry MUST document the behaviour and communicate when the result set may have changed between pages.
+
+### 13.10 Registration Record and Lifecycle Schema
+
+The CAD describes the Context Authority. The registry's registration record describes the registry's handling of that CAD. These are different objects. A registry MUST NOT insert registry verification claims into publisher-declared CAD fields without preserving their separate provenance.
+
+The following schema defines a registry-side record envelope. It is not required to be published as part of the CAD.
+
+Schema file: [`schemas/car/0.10/registration-record.schema.json`](../schemas/car/0.10/registration-record.schema.json) · Example: [`examples/car/0.10/registration-record.example.json`](../examples/car/0.10/registration-record.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.10/registration-record.schema.json",
+  "title": "CAR Registration Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authorityId", "cad", "registration", "recordVersion", "createdAt", "updatedAt"],
+  "properties": {
+    "authorityId": {"type": "string", "format": "uri"},
+    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json"},
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "registeredAt"],
+      "properties": {
+        "state": {"type": "string", "enum": ["pending", "active", "suspended", "deprecated", "withdrawn"]},
+        "registeredAt": {"type": "string", "format": "date-time"},
+        "effectiveAt": {"type": "string", "format": "date-time"},
+        "reason": {"type": "string", "maxLength": 4096},
+        "publisherId": {"type": "string", "minLength": 1}
+      }
+    },
+    "recordVersion": {"type": "string", "minLength": 1},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "updatedAt": {"type": "string", "format": "date-time"},
+    "registryId": {"type": "string", "format": "uri"},
+    "verification": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.10/cad.schema.json#/$defs/verification"}
+  }
+}
+```
+
 ## 14. Registration and Lifecycle Management
 
 The Context Authority operator is responsible for publishing and maintaining its registration information.
@@ -955,11 +2082,7 @@ CRP MUST NOT require that every Context Authority be discovered through CAR. A C
 
 ### 17.3 Independent Evolution
 
-CAR, MCP and CRP SHOULD evolve independently while maintaining compatibility.
-
-CAR versions MUST identify the applicable CAD and registry interface requirements.
-
-A registry MUST communicate applicable protocol versions supported by its endpoints and registered Context Authorities where those versions are relevant to interoperability.
+CAR, MCP and CRP define and version their own protocol contracts. An implementation MUST declare the versions it supports for each protocol where those versions are relevant to an advertised endpoint or interaction. A consumer MUST use the declared versions to determine which protocol contract applies. No protocol's version declaration changes the versioning or conformance requirements of another protocol.
 
 ## 18. Security Considerations
 
@@ -1037,7 +2160,7 @@ A CAR-compatible registry MUST:
 A CAR-compatible Context Authority registration MUST:
 
 1. Declare its persistent Context Authority identifier.
-2. Declare its authority scope and Information Domains.
+2. Declare its authority scope, Information Domains and controlled Resource Types.
 3. Provide a description of the Context Authority.
 4. Identify at least one valid MCP connection endpoint.
 5. Identify supported MCP and CRP protocol versions.
@@ -1075,52 +2198,70 @@ A CAR-compatible discovery client SHOULD:
 
 ## 20. Open Design Questions
 
-The following matters require further specification work. Their presence does not weaken the architectural requirements established in this draft; they identify areas where exact wire-level schemas or operational conventions remain to be defined.
+The core CAD, discovery, retrieval, registration and registry-record schemas are defined in this specification. The remaining questions concern operational conventions, governance and implementation interoperability.
 
 1. **Identity model:** Should Context Authority identifiers use URNs, domain-based identifiers or another globally unique identifier scheme?
 2. **Registration ownership:** What evidence should a registry require to establish that a publisher is authorized to register or maintain a particular Context Authority?
 3. **Authority verification:** Should CAR define an optional verification framework, or leave verification entirely to independent registry operators?
-4. **CAD schema:** What exact JSON Schema should define the Context Authority Description, including its semantic-model discovery reference?
-5. **Semantic-model entry point:** What exact CRP-addressable reference should a CAD publish to enable semantic-model discovery?
-6. **Definition identity:** What identifier and versioning conventions should be recommended for Resource Type, Relationship Type and capability definitions?
-7. **Definition lifecycle:** Which lifecycle states and transition semantics should CRP standardize, and which should remain authority-defined?
-8. **Schema representation:** Which schema languages and representation formats should be supported or recommended, and how should schema references be resolved securely?
-9. **Shared endpoints:** How should shared MCP endpoints identify the intended Context Authority and route interactions?
-10. **Registry indexing:** What semantic-definition metadata may a registry index for discovery, and how should freshness and provenance be represented?
-11. **Federation:** Should CAR define a standard registry-to-registry discovery interface?
-12. **Discovery semantics:** Should discovery support semantic matching of contextual requirements against declared authority scope, in addition to structured filtering?
-13. **Registry trust:** How should agents distinguish publisher-declared registrations from independently verified registrations?
-14. **Registry selection:** How does an agent discover which registry or registries it should consult?
-15. **Registry governance:** Should CAR define a registry governance model, or leave this to independent operators?
-16. **Formal interface:** What exact MCP tool names, request and response schemas, pagination conventions and error semantics should the registry interface define?
+4. **Definition identity:** What identifier and versioning conventions should be recommended for Resource Type, Relationship Type and capability definitions?
+5. **Definition lifecycle:** Which lifecycle states and transition semantics should CRP standardize, and which should remain authority-defined?
+6. **Schema representation:** Which schema languages and representation formats should be supported or recommended for Context Authority semantic definitions, and how should schema references be resolved securely?
+7. **Shared endpoints:** How should shared MCP endpoints identify the intended Context Authority and route interactions?
+8. **Registry indexing:** What semantic-definition metadata may a registry index for discovery, and how should freshness and provenance be represented?
+9. **Federation:** Should CAR define a standard registry-to-registry discovery interface?
+10. **Discovery semantics:** Should discovery support semantic matching of contextual requirements against declared authority scope, in addition to structured filtering?
+11. **Registry trust:** How should agents distinguish publisher-declared registrations from independently verified registrations?
+12. **Registry selection:** How does an agent discover which registry or registries it should consult?
+13. **Registry governance:** Should CAR define a registry governance model, or leave this to independent operators?
+14. **MCP operation binding:** Which exact MCP tool names and binding conventions should be used for the logical registry operations defined in Section 13? The request, response, pagination and error data structures are defined in Section 13.9.
 
 ## 21. Architectural Principles
 
-**1. Authority is distinct from access.**<br>The ability to access or expose information does not, by itself, establish authority over that information.
+**1. Authority is distinct from access.**\
+The ability to access or expose information does not, by itself, establish authority over that information.
 
-**2. Authority is resource-centric.**<br>A Context Authority exercises control over underlying Information Resources within an explicitly declared scope.
+**2. Authority is resource-centric.**\
+A Context Authority exercises control over underlying Information Resources within an explicitly declared scope.
 
-**3. Identity is independent of implementation.**<br>A Context Authority retains its identity independently of its publisher, vendor, product, MCP server or endpoint.
+**3. Identity is independent of implementation.**\
+A Context Authority retains its identity independently of its publisher, vendor, product, MCP server or endpoint.
 
-**4. Discovery is independent of contextual interaction.**<br>CAR enables discovery. CRP governs contextual interaction with discovered Context Authorities.
+**4. Discovery is independent of contextual interaction.**\
+CAR enables discovery. CRP governs contextual interaction with discovered Context Authorities.
 
-**5. The Context Authority owns its semantic model.**<br>Resource Type, Relationship Type and capability definitions are governed and exposed by the Context Authority. A registry may index their metadata but does not become their semantic authority.
+**5. The Context Authority owns its semantic model.**\
+Resource Type, Relationship Type and capability definitions are governed and exposed by the Context Authority. A registry may index their metadata but does not become their semantic authority.
 
-**6. Semantic definitions are discoverable contextual information.**<br>Definitions must be machine-interpretable, versioned and lifecycle-aware. Bare string labels are insufficient for interoperable interpretation.
+**6. Semantic definitions are discoverable contextual information.**\
+Definitions must be machine-interpretable, versioned and lifecycle-aware. Bare string labels are insufficient for interoperable interpretation.
 
-**7. Registration is not verification.**<br>A registry records declared authority. Independent verification is a distinct and optional function.
+**7. Registration is not verification.**\
+A registry records declared authority. Independent verification is a distinct and optional function.
 
-**8. Discovery does not grant authorization.**<br>Discovering a Context Authority or its endpoint does not grant permission to access it.
+**8. Discovery does not grant authorization.**\
+Discovering a Context Authority or its endpoint does not grant permission to access it.
 
-**9. Registries are independent.**<br>CAR does not require a single global registry or universal registry operator.
+**9. Registries are independent.**\
+CAR does not require a single global registry or universal registry operator.
 
-**10. Discovery remains neutral.**<br>The core specification does not require registries to rank or recommend Context Authorities.
+**10. Discovery remains neutral.**\
+The core specification does not require registries to rank or recommend Context Authorities.
 
-**11. MCP provides the communication mechanism.**<br>CAR uses MCP rather than introducing an independent agent-to-registry communication protocol.
+**11. MCP provides the communication mechanism.**\
+CAR uses MCP rather than introducing an independent agent-to-registry communication protocol.
 
-**12. The Context Authority retains responsibility for its information.**<br>The registry does not become the authority over underlying Information Resources merely by registering or describing a Context Authority.
+**12. The Context Authority retains responsibility for its information.**\
+The registry does not become the authority over underlying Information Resources merely by registering or describing a Context Authority.
 
-## 22. Architectural Summary
+## 22. Schema Governance and Versioning
+
+The JSON Schemas defined in Sections 8.5, 13.9 and 13.10 are normative for this CAR specification. They use JSON Schema Draft 2020-12. Implementations MUST validate CAD documents and registry-operation payloads against the applicable schemas.
+
+Each published schema MUST have a stable, version-specific `$id`. A published schema identifier MUST identify one immutable schema contract. A change that alters validation behaviour or the meaning of a field MUST be published under a new schema identifier. Implementations MUST declare the schema identifiers they support, and consumers MUST NOT assume support for an undeclared schema identifier.
+
+The CAD schema is owned by CAR. The semantic definitions referenced by the CAD, including Resource Types, Relationship Types and Capability definitions, are owned by the Context Authority and are discovered through CRP. CRP MAY reference the CAD schema when it needs to identify the structure of a CAD, but MUST NOT duplicate or redefine it.
+
+## 23. Architectural Summary
 
 CAR establishes a discovery layer for an ecosystem in which agents need to identify and interact with authorities over information, rather than simply locate services that expose information.
 
@@ -1135,3 +2276,20 @@ A registry does not determine what an organization should trust, which authority
 The Context Authority remains responsible for exercising control over its declared Information Resources and for publishing the semantic definitions required to interpret them. The registry remains responsible for the integrity and availability of its registration and discovery infrastructure.
 
 This separation supports multiple authorities, independent registries, heterogeneous implementations and evolving contextual interaction protocols without introducing a single centralized authority over enterprise context.
+
+## 24. CRP Interaction and Capability Alignment
+
+CAR capability declarations identify which CRP capabilities a Context Authority supports. They MUST NOT conflate interaction types with capabilities. CRP defines two interaction types: `query` and `intent`. The capability identifiers below are separately declared by each Context Authority.
+
+The canonical capability identifiers are:
+
+- `urn:crp:capability:context-resolution` (`context.resolution`): supports progressive contextual discovery and resolution for query interactions.
+- `urn:crp:capability:context-lenses` (`context.lenses`): supports discovery of applicable Lenses, Checklists and Controls.
+- `urn:crp:capability:context-graph` (`context.graph`): supports construction and return of a Context Graph or subgraph. This capability is independent of individual resource/relationship retrieval and of contextual resolution. A CA that cannot construct and return a graph MUST declare it unsupported.
+- `urn:crp:capability:context-intent` (`context.intent`): supports intent interactions, including contextual consideration of an intended outcome and, where supported, evaluation against applicable Controls and constraints.
+
+A CAD MUST explicitly declare both `context.graph` and `context.intent` as supported or unsupported. A CA MUST NOT imply `context.graph` support merely because it exposes resources and relationships or internally uses a graph representation. A CA MUST NOT imply `context.intent` support merely because it supports query, resolution, Lens discovery or Control retrieval.
+
+Control evaluations are relevant to intent interactions. A query may retrieve Control definitions and applicability information but MUST NOT be represented as having evaluated those Controls. An intent interaction retrieves and resolves context in relation to a Change Intention and MAY return Control evaluations, findings and projected contextual views. It does not request or perform a change to context. Context is derived from underlying authoritative information; any actual modification is performed through the relevant Source System of Record and its authorized processes. An intent interaction does not itself imply approval, authorization or commitment of a source-record change.
+
+Capability definitions are authoritative definitions published by the CA and discovered through CRP over MCP. CAR records and indexes capability declarations for discovery; CAR does not define or replace the semantics of CRP capabilities. Capability declarations MUST use the canonical identifiers above. Endpoint-level capability identifiers, where supplied, MUST use the same identifiers and MUST be consistent with the parent CAD declaration.

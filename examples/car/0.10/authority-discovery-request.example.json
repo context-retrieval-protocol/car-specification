@@ -1,0 +1,19 @@
+{
+  "domains": [
+    "urn:example:domain:enterprise-architecture"
+  ],
+  "capabilityIds": [
+    "urn:crp:capability:context-resolution"
+  ],
+  "protocolRequirements": {
+    "crp": [
+      "0.7"
+    ]
+  },
+  "registrationStatuses": [
+    "active"
+  ],
+  "page": {
+    "pageSize": 20
+  }
+}
