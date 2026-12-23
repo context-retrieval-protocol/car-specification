@@ -16,5 +16,6 @@ A feature is marked as deprecated in a released version, and in that version's c
 | Working draft | Date | Notes |
 |---|---|---|
 | 0.3 | 21 December 2026 | First published working draft. |
+| 0.1 (consolidated) | 23 December 2026 | Consolidated working draft. Adds the normative CAD JSON schema (section 8.5) and the registry interface and registration record schemas (sections 13.9 and 13.10), published as files in `schemas/` with examples in `examples/`. |
 
 No versions have been released yet.

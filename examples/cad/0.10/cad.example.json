@@ -1,0 +1,99 @@
+{
+  "authorityId": "urn:example:context-authority:enterprise-architecture",
+  "name": "Enterprise Architecture Authority",
+  "description": "Context Authority for enterprise architecture governance information.",
+  "domains": [
+    {
+      "id": "urn:example:domain:enterprise-architecture",
+      "name": "Enterprise Architecture",
+      "description": "Architectural governance information within the declared authority scope."
+    }
+  ],
+  "scope": {
+    "description": "Architectural governance information controlled by the authority.",
+    "resourceTypeIds": [
+      "urn:example:resource-type:architecture-decision"
+    ],
+    "limitations": [
+      "Does not claim authority over enterprise HR, procurement or financial policies."
+    ]
+  },
+  "semanticModel": {
+    "protocol": "CRP",
+    "discovery": {
+      "uri": "https://example.com/crp/semantic-model",
+      "description": "CRP semantic-model discovery entry point.",
+      "endpointIds": ["primary"]
+    },
+    "definitionCategories": [
+      "resource-type",
+      "relationship-type",
+      "capability",
+      "schema"
+    ]
+  },
+  "capabilities": [
+    {
+      "capabilityId": "urn:crp:capability:context-resolution",
+      "supported": true,
+      "versions": ["0.7"],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-resolution"
+    },
+    {
+      "capabilityId": "urn:crp:capability:context-lenses",
+      "supported": true,
+      "versions": ["0.7"],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-lenses"
+    },
+    {
+      "capabilityId": "urn:crp:capability:context-graph",
+      "supported": false,
+      "versions": ["0.7"],
+      "limitations": ["Context Graph construction and retrieval are not supported by this authority."],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-graph"
+    },
+    {
+      "capabilityId": "urn:crp:capability:context-intent",
+      "supported": false,
+      "versions": ["0.7"],
+      "limitations": ["Intent interactions are not supported by this authority."],
+      "definitionUri": "https://example.com/crp/definitions/capabilities/context-intent"
+    }
+  ],
+  "mcpEndpoints": [
+    {
+      "endpointId": "primary",
+      "uri": "https://example.com/mcp",
+      "transport": "streamable-http",
+      "protocolVersions": {
+        "mcp": ["version-to-be-specified"],
+        "crp": ["0.7"]
+      },
+      "capabilityIds": [
+        "urn:crp:capability:context-resolution"
+      ],
+      "authentication": {
+        "required": true,
+        "schemes": ["oauth2"]
+      },
+      "status": "available"
+    }
+  ],
+  "protocolSupport": {
+    "mcp": ["version-to-be-specified"],
+    "crp": ["0.7"]
+  },
+  "version": "1.0.0",
+  "status": {
+    "registration": "active",
+    "operation": "available"
+  },
+  "publisher": {
+    "publisherId": "urn:example:publisher:architecture-office",
+    "name": "Architecture Office"
+  },
+  "updatedAt": "2026-12-23T15:00:00Z",
+  "verification": {
+    "state": "not-verified"
+  }
+}
