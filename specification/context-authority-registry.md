@@ -322,7 +322,7 @@ The schema uses JSON Schema Draft 2020-12. Implementations MUST validate CAD doc
 
 The schema defines the registration description, not proof that the publisher's authority claims are true. Declared information and independently verified information remain distinct.
 
-Schema file: [`schemas/cad/0.10/cad.schema.json`](../schemas/cad/0.10/cad.schema.json) · Example: [`examples/cad/0.10/cad.example.json`](../examples/cad/0.10/cad.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/cad/0.10/cad.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/cad/0.10/cad.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.10/cad.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.10/cad.example.json)
 
 ```json
 {
@@ -967,7 +967,7 @@ Capability definitions remain authoritative at the Context Authority and are dis
 
 ### 8.6 CAD Example Conforming to the Schema
 
-Example file: [`examples/cad/0.10/cad.example.json`](../examples/cad/0.10/cad.example.json)
+Example file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.10/cad.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.10/cad.example.json)
 
 ```json
 {
@@ -1468,7 +1468,7 @@ The logical operation identifiers below are stable CAR operation identifiers. Th
 
 A discovery request identifies criteria for finding Context Authorities. All criteria are optional, but at least one criterion MUST be supplied. A registry MUST return all matching records within the requested result window and MUST NOT silently rank or suppress matches based on an undisclosed preference model.
 
-Schema file: [`schemas/car/0.10/authority-discovery-request.schema.json`](../schemas/car/0.10/authority-discovery-request.schema.json) · Example: [`examples/car/0.10/authority-discovery-request.example.json`](../examples/car/0.10/authority-discovery-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-discovery-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-discovery-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-discovery-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-discovery-request.example.json)
 
 ```json
 {
@@ -1565,7 +1565,7 @@ Schema file: [`schemas/car/0.10/authority-discovery-request.schema.json`](../sch
 
 A discovery response returns CAD records or compact CAD summaries. A consumer that requires the complete authoritative description MUST use the description retrieval operation. A registry MUST identify whether each returned item is complete or a summary.
 
-Schema file: [`schemas/car/0.10/authority-discovery-response.schema.json`](../schemas/car/0.10/authority-discovery-response.schema.json) · Example: [`examples/car/0.10/authority-discovery-response.example.json`](../examples/car/0.10/authority-discovery-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-discovery-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-discovery-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-discovery-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-discovery-response.example.json)
 
 ```json
 {
@@ -1631,7 +1631,7 @@ Schema file: [`schemas/car/0.10/authority-discovery-response.schema.json`](../sc
 
 The retrieval request identifies one persistent Context Authority identifier. The response returns the complete CAD and identifies the registry from which it was obtained.
 
-Schema file: [`schemas/car/0.10/authority-description-request.schema.json`](../schemas/car/0.10/authority-description-request.schema.json) · Example: [`examples/car/0.10/authority-description-request.example.json`](../examples/car/0.10/authority-description-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-description-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-description-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-description-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-description-request.example.json)
 
 ```json
 {
@@ -1652,7 +1652,7 @@ Schema file: [`schemas/car/0.10/authority-description-request.schema.json`](../s
 }
 ```
 
-Schema file: [`schemas/car/0.10/authority-description-response.schema.json`](../schemas/car/0.10/authority-description-response.schema.json) · Example: [`examples/car/0.10/authority-description-response.example.json`](../examples/car/0.10/authority-description-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-description-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/authority-description-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-description-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/authority-description-response.example.json)
 
 ```json
 {
@@ -1675,7 +1675,7 @@ Schema file: [`schemas/car/0.10/authority-description-response.schema.json`](../
 
 Endpoint retrieval MAY be used when a discovery client needs endpoint information separately from the CAD. The response MUST preserve the association between the endpoint and its Context Authority.
 
-Schema file: [`schemas/car/0.10/endpoint-retrieval-request.schema.json`](../schemas/car/0.10/endpoint-retrieval-request.schema.json) · Example: [`examples/car/0.10/endpoint-retrieval-request.example.json`](../examples/car/0.10/endpoint-retrieval-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/endpoint-retrieval-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/endpoint-retrieval-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/endpoint-retrieval-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/endpoint-retrieval-request.example.json)
 
 ```json
 {
@@ -1696,7 +1696,7 @@ Schema file: [`schemas/car/0.10/endpoint-retrieval-request.schema.json`](../sche
 }
 ```
 
-Schema file: [`schemas/car/0.10/endpoint-retrieval-response.schema.json`](../schemas/car/0.10/endpoint-retrieval-response.schema.json) · Example: [`examples/car/0.10/endpoint-retrieval-response.example.json`](../examples/car/0.10/endpoint-retrieval-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/endpoint-retrieval-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/endpoint-retrieval-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/endpoint-retrieval-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/endpoint-retrieval-response.example.json)
 
 ```json
 {
@@ -1723,7 +1723,7 @@ Registration submission and update are registry-management operations. They are 
 
 The submission and update request carries a complete CAD document. Updates replace the submitted CAD representation as a whole unless a registry explicitly advertises a separately defined patch capability. A registry MUST NOT silently merge conflicting fields.
 
-Schema file: [`schemas/car/0.10/registration-request.schema.json`](../schemas/car/0.10/registration-request.schema.json) · Example: [`examples/car/0.10/registration-request.example.json`](../examples/car/0.10/registration-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/registration-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/registration-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/registration-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/registration-request.example.json)
 
 ```json
 {
@@ -1756,7 +1756,7 @@ Schema file: [`schemas/car/0.10/registration-request.schema.json`](../schemas/ca
 }
 ```
 
-Schema file: [`schemas/car/0.10/registration-response.schema.json`](../schemas/car/0.10/registration-response.schema.json) · Example: [`examples/car/0.10/registration-response.example.json`](../examples/car/0.10/registration-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/registration-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/registration-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/registration-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/registration-response.example.json)
 
 ```json
 {
@@ -1796,7 +1796,7 @@ Schema file: [`schemas/car/0.10/registration-response.schema.json`](../schemas/c
 
 Errors returned by CAR operations MUST distinguish invalid requests, authorization failures, unknown authorities, conflicts and temporary registry failures. The error object below is the CAR application-level error payload. MCP and JSON-RPC errors continue to follow their native protocol requirements.
 
-Schema file: [`schemas/car/0.10/error.schema.json`](../schemas/car/0.10/error.schema.json) · Example: [`examples/car/0.10/error.example.json`](../examples/car/0.10/error.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/error.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/error.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/error.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/error.example.json)
 
 ```json
 {
@@ -1843,7 +1843,7 @@ The CAD describes the Context Authority. The registry's registration record desc
 
 The following schema defines a registry-side record envelope. It is not required to be published as part of the CAD.
 
-Schema file: [`schemas/car/0.10/registration-record.schema.json`](../schemas/car/0.10/registration-record.schema.json) · Example: [`examples/car/0.10/registration-record.example.json`](../examples/car/0.10/registration-record.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/registration-record.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.10/registration-record.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/registration-record.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.10/registration-record.example.json)
 
 ```json
 {
