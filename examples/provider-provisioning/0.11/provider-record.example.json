@@ -1,0 +1,15 @@
+{
+  "providerId": "https://provider.example",
+  "name": "Example CA Provider",
+  "domain": "provider.example",
+  "issuer": "https://provider.example",
+  "jwksUri": "https://provider.example/.well-known/jwks.json",
+  "returnUriOrigins": [
+    "https://provider.example"
+  ],
+  "status": "active",
+  "version": "3",
+  "verifiedAt": "2026-12-20T10:00:00Z",
+  "verificationMethod": "dns-txt",
+  "documentationUri": "https://provider.example/docs/car"
+}

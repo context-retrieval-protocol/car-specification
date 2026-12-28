@@ -1,0 +1,6 @@
+{
+  "authorityId": "urn:example:context-authority:enterprise-architecture",
+  "endpointIds": [
+    "primary"
+  ]
+}

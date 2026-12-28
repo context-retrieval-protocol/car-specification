@@ -1,0 +1,19 @@
+{
+  "allocationId": "urn:example:allocation:provider-example:acme",
+  "providerId": "https://provider.example",
+  "tenantId": "tenant-acme",
+  "organizationId": "org-456",
+  "allocationType": "explicit-identifiers",
+  "authorityIds": [
+    "urn:car:provider.example:acme-steering",
+    "urn:car:provider.example:acme-architecture"
+  ],
+  "permissions": [
+    "registration:create",
+    "registration:update",
+    "registration:read",
+    "registration:withdraw"
+  ],
+  "status": "active",
+  "createdAt": "2026-12-27T15:00:00Z"
+}

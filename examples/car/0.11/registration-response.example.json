@@ -1,0 +1,7 @@
+{
+  "authorityId": "urn:example:context-authority:enterprise-architecture",
+  "result": "accepted",
+  "cadVersion": "1.0.0",
+  "recordedAt": "2026-12-23T15:05:00Z",
+  "message": "Registration updated."
+}
