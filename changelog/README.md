@@ -13,9 +13,12 @@ A feature is marked as deprecated in a released version, and in that version's c
 
 ## Working drafts
 
+Working drafts are not released versions. Each published working draft is tagged `draft-<version>` (for example `draft-0.11`). From Working Draft 0.11 on, each one is also published as a GitHub pre-release whose notes are its changelog entry, so every draft stays citable after the next one replaces it on `main`.
+
 | Working draft | Date | Notes |
 |---|---|---|
 | 0.3 | 21 December 2026 | First published working draft. |
-| 0.1 (consolidated) | 23 December 2026 | Consolidated working draft. Adds the normative CAD JSON schema (section 8.5) and the registry interface and registration record schemas (sections 13.9 and 13.10), published as files in `schemas/` with examples in `examples/`. |
+| 0.10 | 23 December 2026 | Consolidated working draft, first published as "Working Draft 0.1 (consolidated)". Adds the normative CAD JSON schema (section 8.5) and the registry interface and registration record schemas (sections 13.9 and 13.10), published as files in `schemas/` with examples in `examples/`. |
+| [0.11](working-draft-0.11.md) | 27 December 2026 | Adds CA Providers and delegated registration (section 9), the CAD `organization` and `provider` properties, and the provider provisioning schemas (section 14.11). |
 
 No versions have been released yet.

@@ -1,0 +1,13 @@
+{
+  "specification": "CAR Provider Provisioning",
+  "version": "0.11",
+  "supported": true,
+  "provisioningEndpoint": "https://registry.example/provisioning",
+  "acceptedProviders": [
+    "https://provider.example"
+  ],
+  "supportedAuthorizationProtocols": [
+    "openid-connect"
+  ],
+  "documentationUri": "https://registry.example/docs/provider-provisioning"
+}

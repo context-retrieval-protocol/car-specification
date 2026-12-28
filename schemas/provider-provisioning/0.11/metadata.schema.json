@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.11/metadata.schema.json",
+  "title": "CAR Provider Provisioning Metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "specification",
+    "version",
+    "supported",
+    "provisioningEndpoint",
+    "supportedAuthorizationProtocols"
+  ],
+  "properties": {
+    "specification": {
+      "const": "CAR Provider Provisioning"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "supported": {
+      "type": "boolean"
+    },
+    "provisioningEndpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "acceptedProviders": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      },
+      "uniqueItems": true
+    },
+    "supportedAuthorizationProtocols": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "documentationUri": {
+      "type": "string",
+      "format": "uri"
+    }
+  }
+}

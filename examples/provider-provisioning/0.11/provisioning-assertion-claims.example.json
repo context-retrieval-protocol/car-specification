@@ -1,0 +1,16 @@
+{
+  "iss": "https://provider.example",
+  "aud": "https://registry.example",
+  "sub": "provider-user-123",
+  "iat": 1798390800,
+  "exp": 1798391100,
+  "jti": "unique-assertion-id",
+  "nonce": "provisioning-transaction-nonce",
+  "organization_id": "org-456",
+  "organization_name": "Acme",
+  "role": "organization-administrator",
+  "authority_ids": [
+    "urn:car:provider.example:acme-steering",
+    "urn:car:provider.example:acme-architecture"
+  ]
+}
