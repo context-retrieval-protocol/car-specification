@@ -1,6 +1,6 @@
 # Context Authority Registry (CAR)
 
-**Working Draft 0.11**\
+**Working Draft 0.12**\
 **December 27, 2026**\
 **Status:** Consolidated Working Draft
 
@@ -301,7 +301,7 @@ A CAD MUST distinguish publisher-declared information from information independe
 | Attribute | Description |
 | --- | --- |
 | `publisher` | Organization or entity responsible for publishing the registration. |
-| `organization` | Organization for which the Context Authority is provisioned. |
+| `organization` | Organization for which the Context Authority is provisioned. Section 9.5 defines its identifier for a provider-hosted Context Authority. |
 | `provider` | CA Provider hosting or operating the Context Authority. |
 | `documentation` | References to supporting documentation. |
 | `lastUpdated` | Timestamp of the most recent description update. |
@@ -341,12 +341,12 @@ The schema uses JSON Schema Draft 2020-12. Implementations MUST validate CAD doc
 
 The schema defines the registration description, not proof that the publisher's authority claims are true. Declared information and independently verified information remain distinct.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/cad/0.11/cad.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/cad/0.11/cad.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.11/cad.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.11/cad.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/cad/0.12/cad.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/cad/0.12/cad.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.12/cad.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.12/cad.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json",
   "title": "Context Authority Description",
   "description": "Machine-readable description of a Context Authority registered with a CAR-compatible registry.",
   "type": "object",
@@ -1032,7 +1032,7 @@ Capability definitions remain authoritative at the Context Authority and are dis
 
 ### 8.6 CAD Example Conforming to the Schema
 
-Example file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.11/cad.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.11/cad.example.json)
+Example file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.12/cad.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/cad/0.12/cad.example.json)
 
 ```json
 {
@@ -1130,7 +1130,7 @@ Example file: [`https://github.com/context-retrieval-protocol/car-specification/
     "name": "Architecture Office"
   },
   "organization": {
-    "organizationId": "https://example.org/organizations/acme",
+    "organizationId": "urn:car:provider:provider.example:org:org-456",
     "name": "Acme"
   },
   "provider": {
@@ -1168,11 +1168,42 @@ A provider registration MUST identify:
 - The provider's provider-authentication configuration.
 - Provider registration and operational status.
 
+A provider applies to a registry by submitting a provider registration request. The content of the request is normative and is defined by the JSON Schema in Section 14.11.5. Its delivery channel is registry-defined: a registry MAY accept requests at a `providerRegistrationEndpoint` advertised in its provisioning metadata, and MAY require operator approval before it acts on a request.
+
+The request MUST contain the provider's name, domain, OpenID Connect issuer, `jwksUri`, return URI origins, provisioning assertion endpoint (Section 9.9), the registry's client identifier at the provider (Section 9.3), the provider roles that establish administrative status, and the provider's token endpoint authentication method (Section 9.3). It MAY contain contacts and a documentation URI. It MUST NOT contain private keys, client secrets or other confidential authentication material.
+
+The registry assigns a persistent `providerId`, which is a URI. A registry SHOULD use `https://<domain>` when that value is not already registered. The registry answers the request with the `providerId`, the registration status and, while the status is `pending`, a domain challenge (Section 9.2). The JSON Schema for the response is defined in Section 14.11.6.
+
 A provider MUST demonstrate control over the domain or namespace from which it derives provider-controlled Context Authority identifiers. Domain verification establishes control of the namespace root; it does not, by itself, authorize the provider to register every identifier under that root.
 
 The registry MUST distinguish provider identity verification from verification of the authority claims made by individual Context Authorities.
 
-### 9.2 Provider Namespace Allocation
+### 9.2 Provider Domain Verification
+
+A provider registration remains `pending` until the provider has met the registry's domain challenge. A registry MUST NOT accept provisioning transactions from a `pending` provider.
+
+A registry MUST support the `dns-txt` verification method: the provider publishes a DNS TXT record at `_car-provider-challenge.<domain>` whose value is the registry-issued challenge value.
+
+A registry MAY support the `https-well-known` verification method: the provider serves the challenge value at `https://<domain>/.well-known/car-provider-challenge`.
+
+The challenge value MUST contain at least 128 bits of randomness and MUST be specific to the registry and the provider. A challenge MAY expire; an expired challenge MUST NOT be accepted.
+
+A registry SHOULD re-verify the challenge periodically. While re-verification fails, the registry MUST NOT accept new provisioning transactions from the provider, and MAY suspend the provider according to its policy.
+
+### 9.3 Provider Authentication
+
+**Provider back end to registry.** A provider's back end authenticates to the registry using OAuth 2.0 client authentication, with the `providerId` as its client identifier.
+
+- `private_key_jwt`, as defined in RFC 7523 and profiled in OpenID Connect Core section 9, is RECOMMENDED. The client assertion MUST be signed with a key from the provider's registered `jwksUri`, and its `aud` MUST be the registry's `tokenEndpoint`. A registry MUST support this method.
+- `client_secret_basic` is permitted. The registry generates the secret, shows it to the provider once and stores only a value from which the secret cannot be recovered. A registry MAY support this method.
+
+The method in use is recorded in the provider registration record as `tokenEndpointAuthMethod`.
+
+**Registry to provider.** Before it registers with a registry, the provider MUST register that registry as an OpenID Connect client at its issuer, with the registry's `callbackUri` (Section 9.6) as the only redirect URI. The provider MAY use OpenID Connect Dynamic Client Registration for this. The resulting client identifier is submitted in the provider registration request as `registryClientId`.
+
+The registry MUST use the OpenID Connect authorization code flow with PKCE (`S256`) and a `nonce` when it authenticates an administrator at the provider. How the registry authenticates as this client is agreed between the provider and the registry. Any secret involved MUST NOT appear in the provider registration record.
+
+### 9.4 Provider Namespace Allocation
 
 A registry MAY allocate a namespace or an explicit set of Context Authority identifiers to a provider for use on behalf of a particular organization or registry tenant.
 
@@ -1190,11 +1221,19 @@ Namespace allocations MUST NOT overlap in a manner that permits one tenant's pro
 
 A namespace allocation MAY be expressed as a namespace prefix or as an explicit set of identifiers. A prefix is an allocation rule and MUST NOT be treated as a Context Authority identifier.
 
+Namespace prefixes are matched as follows:
+
+- A `namespacePrefix` MUST end with `:`, `/` or `-`, so that a prefix cannot match part of a word.
+- An identifier is within a prefix allocation when it begins with the prefix under exact, case-sensitive string comparison and is longer than the prefix.
+- A registry MUST NOT normalize identifiers before comparing them.
+- Two prefixes overlap when either begins with the other.
+- A registry MUST refuse an allocation that overlaps another tenant's allocation, and MUST refuse an explicit identifier that lies within another tenant's prefix allocation.
+
 The registry MUST validate each complete Context Authority identifier against the allocation before accepting a provider-originated registration operation. The registry MUST NOT rely solely on provider software to enforce allocation boundaries.
 
 A provider MUST NOT use its verified domain to claim identifiers outside its allocated tenant-specific namespace. A tenant administrator MUST NOT be granted authority to publish or modify identifiers under a provider-controlled namespace unless the registry separately grants that authority.
 
-### 9.3 Provider and Organization Relationship
+### 9.5 Provider and Organization Relationship
 
 A provider MAY host Context Authorities for multiple organizations. Each provider-to-organization relationship MUST be represented as a distinct registry authorization binding.
 
@@ -1208,9 +1247,19 @@ The registry MUST maintain an unambiguous association between:
 
 A provider's organization identifier MUST be treated as an identifier within the provider's identity domain. It MUST NOT be assumed to be a globally unique organization identifier unless the registry has independently established that property.
 
+The URI form of a provider's organization identifier is:
+
+```text
+urn:car:provider:<provider domain>:org:<organization_id>
+```
+
+The `<organization_id>` is percent-encoded where it contains characters outside the URN namespace-specific string grammar of RFC 8141. For example, organization `org-456` of the provider whose domain is `provider.example` is `urn:car:provider:provider.example:org:org-456`.
+
+A provider-hosted CAD SHOULD use this form as `organization.organizationId`. A registry MUST check that a CAD submitted by a provider client either omits `organization` or identifies, in this form, the organization of the client's allocation.
+
 Where a registry tenant already exists, linking a provider organization to that tenant MUST require authorization from an administrator of the existing tenant. Provider-side administrator status alone MUST NOT authorize the link.
 
-### 9.4 Provider Provisioning Discovery Metadata
+### 9.6 Provider Provisioning Discovery Metadata
 
 A registry supporting provider provisioning MUST publish a provisioning metadata document at:
 
@@ -1218,31 +1267,62 @@ A registry supporting provider provisioning MUST publish a provisioning metadata
 
 The document MUST identify the registry's provisioning endpoint and supported provisioning protocol version. It MUST indicate whether provider provisioning is enabled and MUST provide sufficient information for a provider to initiate the defined provisioning flow.
 
+The document MUST include the registry's `registryId`: an HTTPS URI that identifies the registry, such as `https://registry.example`. The `registryId` is the audience of every provisioning assertion issued for the registry (Section 9.9).
+
+When provider provisioning is enabled, the document MUST also include the registry's `callbackUri`, at which the registry receives the result of an administrator's sign-in at the provider, its `tokenEndpoint` for the code exchange (Section 9.10), and the verification methods and token endpoint authentication methods it supports. It MAY include a `providerRegistrationEndpoint` (Section 9.1).
+
+The `version` property identifies the version of the provider provisioning protocol, which is the CAR working draft or release that defines it.
+
 The document MAY identify accepted providers. A registry MAY restrict the visibility of its accepted-provider list according to its registration and security policies.
 
 The metadata document MUST NOT contain provider credentials, signing private keys, client secrets or other confidential authentication material.
 
 The normative JSON Schema for the provisioning metadata document is defined in Section 14.11.1.
 
-### 9.5 Administrator-Authorized Provisioning Flow
+### 9.7 Administrator-Authorized Provisioning Flow
 
 Provider provisioning MUST be initiated by an administrator of the organization within the provider's product or service.
 
 The provisioning flow MUST include the following logical steps:
 
 1. The provider discovers the registry's provisioning metadata.
-2. The provider initiates a provisioning transaction and directs the administrator's browser to the registry's provisioning endpoint.
-3. The registry authenticates the administrator using the registered provider's OpenID Connect issuer.
-4. The provider supplies a signed provisioning assertion identifying the provider, the administrator, the provider organization and the complete Context Authority identifiers proposed for allocation.
+2. The provider initiates a provisioning transaction and directs the administrator's browser to the registry's provisioning endpoint (Section 9.8).
+3. The registry authenticates the administrator using the registered provider's OpenID Connect issuer (Section 9.3).
+4. The provider supplies a signed provisioning assertion identifying the provider, the administrator, the provider organization and the complete Context Authority identifiers proposed for allocation (Section 9.9).
 5. The registry validates the assertion, including issuer, signature, audience, expiry, transaction binding and replay protection.
 6. The registry establishes that the administrator has an appropriate administrative role in the provider's organization.
-7. The registry creates a tenant or associates the provider organization with an existing tenant, subject to the existing-tenant authorization requirement in Section 9.3.
+7. The registry creates a tenant or associates the provider organization with an existing tenant, subject to the existing-tenant authorization requirement in Section 9.5.
 8. The administrator is presented with the provider identity, the organization association, the proposed authority identifiers and the permissions requested by the provider.
 9. The administrator explicitly consents to the provider publishing and maintaining the identified registrations and reading their registration status.
 10. The registry creates or authorizes a provider client with permissions limited to the approved tenant and authority identifiers.
-11. The registry returns a one-time authorization code to the provider's registered return URI.
-12. The provider back end exchanges the code using its provider credentials and receives the scoped client credentials.
+11. The registry returns a one-time authorization code to the provider's registered return URI (Section 9.8).
+12. The provider back end exchanges the code using its provider credentials and receives the scoped client credentials (Section 9.10).
 13. The provider submits and maintains the relevant CADs through the ordinary registration and update interface.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Administrator
+    participant P as CA Provider
+    participant R as Registry
+    A->>P: Starts provisioning in the provider's product
+    P-->>A: Redirect to R's provisioningEndpoint (provider_id, return_uri, state)
+    A->>R: Start request
+    R-->>A: Redirect to P's issuer (authorization code flow, PKCE, nonce)
+    A->>P: Signs in
+    P-->>A: Redirect to R's callbackUri
+    A->>R: Callback with authorization code
+    R->>P: Authorization code for ID token
+    R->>P: Token exchange: ID token for provisioning assertion
+    P-->>R: Provisioning assertion
+    R-->>A: Consent page
+    A->>R: Consents
+    R-->>A: Redirect to return_uri with one-time code and state
+    A->>P: Return
+    P->>R: Code exchange at tokenEndpoint
+    R-->>P: Tenant, allocation and provider client
+    P->>R: Registers CADs through the ordinary registration interface
+```
 
 The registry MUST validate the return URI against the registered provider configuration. It MUST NOT redirect authorization codes to unregistered or unvalidated return URI origins.
 
@@ -1250,7 +1330,33 @@ The authorization code MUST be short-lived, single-use and bound to the provider
 
 The registry MUST retain an auditable record of the administrator consent, the permissions granted, the tenant association and the namespace allocation.
 
-### 9.6 Provisioning Assertion
+### 9.8 Provisioning Start Request and Result
+
+The provider starts a provisioning transaction by redirecting the administrator's browser to the registry's `provisioningEndpoint` with the following query parameters:
+
+| Parameter | Requirement |
+| --- | --- |
+| `provider_id` | REQUIRED. The provider's `providerId`. |
+| `return_uri` | REQUIRED. An HTTPS URI with no fragment, whose origin is one of the provider's registered return URI origins. |
+| `state` | REQUIRED. An opaque value of at most 512 characters, returned to the provider unchanged. |
+
+The registry MUST validate `provider_id` and `return_uri` before it redirects anywhere. If either is invalid, the registry MUST show the error on its own page and MUST NOT redirect to `return_uri`.
+
+The registry SHOULD bind the transaction to the browser that started it, for example with a cookie, so that a later step of the transaction cannot be completed from another browser.
+
+The transaction ends with a redirect to `return_uri`, carrying `state` and either:
+
+- `code`: the one-time authorization code (Section 9.10); or
+- `error` and `error_description`, where `error` is one of:
+
+| `error` | Meaning |
+| --- | --- |
+| `access_denied` | The administrator declined, or the administrator's role is not accepted. |
+| `invalid_request` | The provisioning assertion or its identifiers were refused. |
+| `unauthorized_client` | The provider is not active at the registry. |
+| `server_error` | The registry could not complete the transaction. |
+
+### 9.9 Provisioning Assertion
 
 The provider MUST issue a signed provisioning assertion for the provisioning transaction. The assertion MUST be cryptographically validated using signing keys associated with the provider's registered issuer.
 
@@ -1259,15 +1365,15 @@ The assertion MUST contain, at minimum, the following claims:
 | Claim | Requirement |
 | --- | --- |
 | `iss` | Registered provider issuer. |
-| `aud` | The intended registry provisioning service. |
+| `aud` | The registry's `registryId`, as a single string. |
 | `sub` | Stable identifier of the person initiating provisioning within the provider identity domain. |
 | `iat` | Assertion issuance time. |
-| `exp` | Assertion expiry time. |
+| `exp` | Assertion expiry time, at most 300 seconds after `iat`. |
 | `jti` | Unique assertion identifier used for replay prevention. |
-| `nonce` | Value bound to the provisioning transaction. |
+| `nonce` | Value bound to the provisioning transaction: the `nonce` of the administrator's sign-in. |
 | `organization_id` | Provider's stable identifier for the organization. |
 | `organization_name` | Human-readable organization name. |
-| `role` | Provider-side role establishing the person's administrative status. |
+| `role` | Provider-side role establishing the person's administrative status, as a single string. |
 | `authority_ids` | Array of complete Context Authority identifier URIs proposed for allocation to the organization. |
 
 The `authority_ids` claim MUST be an array of complete identifiers. It MUST NOT contain wildcard patterns or namespace expressions. Namespace allocation is established by the registry as a separate authorization record.
@@ -1278,7 +1384,81 @@ The assertion MUST be audience-bound to the intended registry and MUST have a sh
 
 The registry MUST NOT treat a provider-supplied role claim as sufficient without validating the assertion's issuer and signature and confirming that the registered provider is authorized to make that assertion. The registry MAY require additional evidence or independent administrator authentication according to its security policy.
 
-### 9.7 Provider Client Authorization
+**Obtaining the assertion.** After the administrator's sign-in (Section 9.3), the registry holds the provider's ID token, bound to the transaction by its `nonce`. The registry obtains the provisioning assertion from the provider using OAuth 2.0 Token Exchange (RFC 8693), at the provider's registered provisioning assertion endpoint:
+
+```http
+POST /car/provisioning-assertion HTTP/1.1
+Host: login.provider.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&subject_token=<the ID token>
+&subject_token_type=urn:ietf:params:oauth:token-type:id_token
+&requested_token_type=urn:car:params:oauth:token-type:provisioning-assertion
+&audience=https://registry.example
+```
+
+The registry authenticates as its OpenID Connect client at the provider (`registryClientId`). The provider MUST verify that the subject token is an ID token it issued to that client, and MUST refuse the request otherwise. The provider decides, from its own records, whether the person administers the organization and which complete identifiers it proposes. A successful answer is:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "access_token": "<the provisioning assertion>",
+  "issued_token_type": "urn:car:params:oauth:token-type:provisioning-assertion",
+  "token_type": "N_A",
+  "expires_in": 300
+}
+```
+
+Errors follow RFC 8693, section 2.2.2.
+
+**Form of the assertion.** The provisioning assertion is a JWS-signed JWT:
+
+- Its header `typ` MUST be `car-provisioning+jwt`, so that it cannot be mistaken for an ID token or an access token (RFC 8725, section 3.11).
+- It MUST be signed with an asymmetric algorithm, using a key in the provider's registered `jwksUri`. Registries MUST support `ES256` and `RS256`, and MUST reject `none` and symmetric algorithms.
+- Its `iss`, `sub` and `nonce` MUST equal those of the ID token it was exchanged for, and its `aud` MUST be the registry's `registryId`.
+
+The registry MUST check, in addition to the requirements above:
+
+1. `typ` is `car-provisioning+jwt`, and the signature verifies with a key from the registered `jwksUri`.
+2. `iss` equals the registered issuer and the ID token's `iss`.
+3. `sub` equals the ID token's `sub`.
+4. `aud` is a single string equal to its own `registryId`.
+5. `nonce` equals the nonce of this transaction.
+6. `iat` is not in the future, allowing at most 60 seconds of clock difference, and `exp` has not passed.
+7. `jti` has not been seen before. The registry MUST remember each `jti` until its assertion expires.
+8. `role` is one of the provider's registered administrator roles.
+
+The normative JSON Schema for the assertion's claims is defined in Section 14.11.4.
+
+### 9.10 Code Exchange
+
+The provider's back end exchanges the one-time authorization code at the registry's `tokenEndpoint`, authenticated as in Section 9.3:
+
+```http
+POST /provision/token HTTP/1.1
+Host: registry.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=authorization_code
+&code=<the one-time code>
+&redirect_uri=<the return_uri of the start request>
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion=<the provider's client assertion>
+```
+
+- The code MUST expire within 5 minutes and MUST be redeemable once, by the provider it was issued to, with the same `redirect_uri` as the start request.
+- If a code is presented a second time, the registry MUST refuse it and SHOULD revoke the provider client issued for it, because the code may have been intercepted.
+- Errors follow RFC 6749 section 5.2. An unknown, used or expired code is `invalid_grant`.
+
+A successful response identifies the tenant, the provider's organization identifier in URI form (Section 9.5), the namespace allocation record, the provider client and the registry endpoints the provider uses. When the provider client uses `private_key_jwt`, the response contains no secret. When it uses `client_secret_basic`, the response contains the client secret, once. The normative JSON Schema for the response is defined in Section 14.11.7.
+
+The transport binding of the registration endpoint named in the response remains registry-defined until the binding of the logical registry operations is standardized (Section 21).
+
+### 9.11 Provider Client Authorization
 
 A provider client created through provisioning MUST be scoped to the approved tenant and the authority identifiers or namespace allocation consented to by the administrator.
 
@@ -1295,7 +1475,7 @@ The provider client MUST NOT be able to modify tenant membership, tenant-wide vi
 
 A registry MUST enforce provider-client scope on every operation, including reads that expose non-public registration information.
 
-### 9.8 Publication and Tenant Governance
+### 9.12 Publication and Tenant Governance
 
 Provider-created registrations MUST remain subject to the registry tenant's visibility, review and publication policies.
 
@@ -1305,7 +1485,7 @@ The tenant administrator MUST retain the ability to review provider registration
 
 A provider MUST NOT be able to override tenant-level publication or review settings through its provider client.
 
-### 9.9 Provider Disconnection and Revocation
+### 9.13 Provider Disconnection and Revocation
 
 A registry MUST provide a means to revoke a provider's authorization for a tenant without deleting the tenant.
 
@@ -1317,7 +1497,7 @@ Provider disconnection MUST NOT delete the registry tenant or automatically with
 
 A registry MUST support suspension of a provider registration and revocation of provider credentials where provider compromise or other security concerns require it.
 
-### 9.10 Ordinary Registration Remains Available
+### 9.14 Ordinary Registration Remains Available
 
 The provider provisioning model does not replace ordinary publisher registration.
 
@@ -1722,12 +1902,12 @@ The logical operation identifiers below are stable CAR operation identifiers. Th
 
 A discovery request identifies criteria for finding Context Authorities. All criteria are optional, but at least one criterion MUST be supplied. A registry MUST return all matching records within the requested result window and MUST NOT silently rank or suppress matches based on an undisclosed preference model.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-discovery-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-discovery-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-discovery-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-discovery-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-discovery-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-discovery-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-discovery-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-discovery-request.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/authority-discovery-request.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/authority-discovery-request.schema.json",
   "title": "CAR Authority Discovery Request",
   "type": "object",
   "additionalProperties": false,
@@ -1819,12 +1999,12 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 
 A discovery response returns CAD records or compact CAD summaries. A consumer that requires the complete authoritative description MUST use the description retrieval operation. A registry MUST identify whether each returned item is complete or a summary.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-discovery-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-discovery-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-discovery-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-discovery-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-discovery-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-discovery-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-discovery-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-discovery-response.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/authority-discovery-response.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/authority-discovery-response.schema.json",
   "title": "CAR Authority Discovery Response",
   "type": "object",
   "additionalProperties": false,
@@ -1839,7 +2019,7 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
         "properties": {
           "authorityId": {"type": "string", "format": "uri"},
           "representation": {"type": "string", "enum": ["complete", "summary"]},
-          "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json"},
+          "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json"},
           "summary": {
             "type": "object",
             "additionalProperties": true,
@@ -1885,12 +2065,12 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 
 The retrieval request identifies one persistent Context Authority identifier. The response returns the complete CAD and identifies the registry from which it was obtained.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-description-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-description-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-description-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-description-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-description-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-description-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-description-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-description-request.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/authority-description-request.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/authority-description-request.schema.json",
   "title": "CAR Authority Description Request",
   "type": "object",
   "additionalProperties": false,
@@ -1906,21 +2086,21 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 }
 ```
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-description-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/authority-description-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-description-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/authority-description-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-description-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/authority-description-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-description-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/authority-description-response.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/authority-description-response.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/authority-description-response.schema.json",
   "title": "CAR Authority Description Response",
   "type": "object",
   "additionalProperties": false,
   "required": ["cad", "sourceRegistry", "retrievedAt"],
   "properties": {
-    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json"},
+    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json"},
     "sourceRegistry": {"type": "string", "format": "uri"},
     "retrievedAt": {"type": "string", "format": "date-time"},
-    "verification": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json#/$defs/verification"}
+    "verification": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json#/$defs/verification"}
   }
 }
 ```
@@ -1929,12 +2109,12 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 
 Endpoint retrieval MAY be used when a discovery client needs endpoint information separately from the CAD. The response MUST preserve the association between the endpoint and its Context Authority.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/endpoint-retrieval-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/endpoint-retrieval-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/endpoint-retrieval-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/endpoint-retrieval-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/endpoint-retrieval-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/endpoint-retrieval-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/endpoint-retrieval-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/endpoint-retrieval-request.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/endpoint-retrieval-request.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/endpoint-retrieval-request.schema.json",
   "title": "CAR Endpoint Retrieval Request",
   "type": "object",
   "additionalProperties": false,
@@ -1950,12 +2130,12 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 }
 ```
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/endpoint-retrieval-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/endpoint-retrieval-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/endpoint-retrieval-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/endpoint-retrieval-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/endpoint-retrieval-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/endpoint-retrieval-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/endpoint-retrieval-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/endpoint-retrieval-response.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/endpoint-retrieval-response.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/endpoint-retrieval-response.schema.json",
   "title": "CAR Endpoint Retrieval Response",
   "type": "object",
   "additionalProperties": false,
@@ -1964,7 +2144,7 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
     "authorityId": {"type": "string", "format": "uri"},
     "endpoints": {
       "type": "array",
-      "items": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json#/$defs/mcpEndpoint"}
+      "items": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json#/$defs/mcpEndpoint"}
     },
     "retrievedAt": {"type": "string", "format": "date-time"}
   }
@@ -1977,19 +2157,19 @@ Registration submission and update are registry-management operations. They are 
 
 The submission and update request carries a complete CAD document. Updates replace the submitted CAD representation as a whole unless a registry explicitly advertises a separately defined patch capability. A registry MUST NOT silently merge conflicting fields.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/registration-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/registration-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/registration-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/registration-request.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/registration-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/registration-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/registration-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/registration-request.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/registration-request.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/registration-request.schema.json",
   "title": "CAR Registration Request",
   "type": "object",
   "additionalProperties": false,
   "required": ["cad", "operation"],
   "properties": {
     "operation": {"type": "string", "enum": ["register", "update"]},
-    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json"},
+    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json"},
     "expectedVersion": {
       "type": "string",
       "minLength": 1,
@@ -2010,12 +2190,12 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 }
 ```
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/registration-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/registration-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/registration-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/registration-response.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/registration-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/registration-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/registration-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/registration-response.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/registration-response.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/registration-response.schema.json",
   "title": "CAR Registration Response",
   "type": "object",
   "additionalProperties": false,
@@ -2050,12 +2230,12 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 
 Errors returned by CAR operations MUST distinguish invalid requests, authorization failures, unknown authorities, conflicts and temporary registry failures. The error object below is the CAR application-level error payload. MCP and JSON-RPC errors continue to follow their native protocol requirements.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/error.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/error.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/error.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/error.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/error.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/error.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/error.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/error.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/error.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/error.schema.json",
   "title": "CAR Error",
   "type": "object",
   "additionalProperties": false,
@@ -2097,19 +2277,19 @@ The CAD describes the Context Authority. The registry's registration record desc
 
 The following schema defines a registry-side record envelope. It is not required to be published as part of the CAD.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/registration-record.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.11/registration-record.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/registration-record.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.11/registration-record.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/registration-record.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/car/0.12/registration-record.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/registration-record.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/car/0.12/registration-record.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/car/0.11/registration-record.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/car/0.12/registration-record.schema.json",
   "title": "CAR Registration Record",
   "type": "object",
   "additionalProperties": false,
   "required": ["authorityId", "cad", "registration", "recordVersion", "createdAt", "updatedAt"],
   "properties": {
     "authorityId": {"type": "string", "format": "uri"},
-    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json"},
+    "cad": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json"},
     "registration": {
       "type": "object",
       "additionalProperties": false,
@@ -2126,7 +2306,7 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
     "createdAt": {"type": "string", "format": "date-time"},
     "updatedAt": {"type": "string", "format": "date-time"},
     "registryId": {"type": "string", "format": "uri"},
-    "verification": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.11/cad.schema.json#/$defs/verification"}
+    "verification": {"$ref": "https://contextauthorityregistry.org/schemas/cad/0.12/cad.schema.json#/$defs/verification"}
   }
 }
 ```
@@ -2139,12 +2319,12 @@ This section defines the normative machine-readable structures used by registrie
 
 The registry MUST publish the provisioning metadata document at `/.well-known/car-provisioning` when provider provisioning is supported.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.11/metadata.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.11/metadata.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/metadata.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/metadata.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/metadata.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/metadata.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/metadata.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/metadata.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.11/metadata.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/metadata.schema.json",
   "title": "CAR Provider Provisioning Metadata",
   "type": "object",
   "additionalProperties": false,
@@ -2152,6 +2332,7 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
     "specification",
     "version",
     "supported",
+    "registryId",
     "provisioningEndpoint",
     "supportedAuthorizationProtocols"
   ],
@@ -2167,7 +2348,24 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
     "supported": {
       "type": "boolean"
     },
+    "registryId": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
     "provisioningEndpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "callbackUri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "tokenEndpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "providerRegistrationEndpoint": {
       "type": "string",
       "format": "uri"
     },
@@ -2188,10 +2386,39 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
       },
       "uniqueItems": true
     },
+    "supportedVerificationMethods": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["dns-txt", "https-well-known"]
+      },
+      "contains": {"const": "dns-txt"},
+      "uniqueItems": true
+    },
+    "supportedTokenEndpointAuthMethods": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["private_key_jwt", "client_secret_basic"]
+      },
+      "contains": {"const": "private_key_jwt"},
+      "uniqueItems": true
+    },
     "documentationUri": {
       "type": "string",
       "format": "uri"
     }
+  },
+  "if": {
+    "properties": {"supported": {"const": true}}
+  },
+  "then": {
+    "required": [
+      "callbackUri",
+      "tokenEndpoint",
+      "supportedVerificationMethods",
+      "supportedTokenEndpointAuthMethods"
+    ]
   }
 }
 ```
@@ -2202,12 +2429,12 @@ When `supported` is false, the registry MUST NOT advertise an active provisionin
 
 A registry supporting provider provisioning MUST maintain a provider registration record. The following schema defines the minimum interoperable record structure. Provider credentials and private signing keys MUST NOT be stored in or exposed through this record.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.11/provider-record.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.11/provider-record.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/provider-record.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/provider-record.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provider-record.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provider-record.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provider-record.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provider-record.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.11/provider-record.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/provider-record.schema.json",
   "title": "CAR Provider Registration Record",
   "type": "object",
   "additionalProperties": false,
@@ -2218,6 +2445,10 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
     "issuer",
     "jwksUri",
     "returnUriOrigins",
+    "provisioningAssertionEndpoint",
+    "registryClientId",
+    "administratorRoles",
+    "tokenEndpointAuthMethod",
     "status",
     "version"
   ],
@@ -2253,6 +2484,29 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
       },
       "uniqueItems": true
     },
+    "provisioningAssertionEndpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "registryClientId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "administratorRoles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "uniqueItems": true
+    },
+    "tokenEndpointAuthMethod": {
+      "type": "string",
+      "enum": ["private_key_jwt", "client_secret_basic"]
+    },
     "status": {
       "type": "string",
       "enum": ["pending", "active", "suspended", "revoked"]
@@ -2268,8 +2522,15 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
     },
     "verificationMethod": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 256
+      "enum": ["dns-txt", "https-well-known"]
+    },
+    "contacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      },
+      "uniqueItems": true
     },
     "documentationUri": {
       "type": "string",
@@ -2285,12 +2546,12 @@ The `jwksUri` identifies the provider's public signing-key set. It MUST be assoc
 
 A registry MUST maintain a distinct namespace allocation record for each provider-to-tenant allocation. The record MUST identify the provider, tenant, allocation form, allocated identifiers or namespace prefix, permissions and lifecycle status.
 
-Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.11/namespace-allocation.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.11/namespace-allocation.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/namespace-allocation.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/namespace-allocation.example.json)
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/namespace-allocation.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/namespace-allocation.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/namespace-allocation.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/namespace-allocation.example.json)
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.11/namespace-allocation.schema.json",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/namespace-allocation.schema.json",
   "title": "CAR Provider Namespace Allocation",
   "type": "object",
   "additionalProperties": false,
@@ -2328,7 +2589,8 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
     "namespacePrefix": {
       "type": "string",
       "minLength": 1,
-      "format": "uri"
+      "format": "uri",
+      "pattern": "[:/-]$"
     },
     "authorityIds": {
       "type": "array",
@@ -2384,23 +2646,111 @@ Schema file: [`https://github.com/context-retrieval-protocol/car-specification/b
 }
 ```
 
-A registry MUST additionally enforce allocation non-overlap and tenant/provider binding rules. Those constraints are semantic and authorization constraints and cannot be fully established by validating the individual JSON object in isolation.
+The `organizationId` is the provider's own identifier for the organization, as carried in the provisioning assertion's `organization_id` claim.
 
-#### 14.11.4 Provisioning Assertion Claim Profile
+A registry MUST additionally enforce allocation non-overlap and tenant/provider binding rules (Section 9.4). Those constraints are semantic and authorization constraints and cannot be fully established by validating the individual JSON object in isolation.
 
-A provisioning assertion MUST be a signed JWT. The following JSON object describes the required claim names and data types; it is a claim-profile definition, not a standalone JWT validation schema.
+#### 14.11.4 Provisioning Assertion Claims JSON Schema
 
-Example file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/provisioning-assertion-claims.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.11/provisioning-assertion-claims.example.json)
+A provisioning assertion MUST be a signed JWT whose header `typ` is `car-provisioning+jwt` (Section 9.9). The following schema defines its claims set: the decoded JWT payload. It does not replace validation of the signature, header and claim values described in Section 9.9. A claims set MAY contain other claims.
+
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provisioning-assertion-claims.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provisioning-assertion-claims.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provisioning-assertion-claims.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provisioning-assertion-claims.example.json)
 
 ```json
 {
-  "iss": "https://provider.example",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/provisioning-assertion-claims.schema.json",
+  "title": "CAR Provisioning Assertion Claims",
+  "type": "object",
+  "required": [
+    "iss",
+    "aud",
+    "sub",
+    "iat",
+    "exp",
+    "jti",
+    "nonce",
+    "organization_id",
+    "organization_name",
+    "role",
+    "authority_ids"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "format": "uri"
+    },
+    "aud": {
+      "type": "string",
+      "format": "uri"
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "jti": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "organization_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "organization_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "authority_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "format": "uri",
+        "not": {"pattern": "[*?]"}
+      },
+      "uniqueItems": true
+    }
+  }
+}
+```
+
+The `aud` claim is a single string; an array is not accepted. The schema cannot check that `exp` is at most 300 seconds after `iat`, or that the claims match the transaction and the ID token; the registry checks these as specified in Section 9.9.
+
+Example claims set:
+
+Example file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provisioning-assertion-claims.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provisioning-assertion-claims.example.json)
+
+```json
+{
+  "iss": "https://login.provider.example",
   "aud": "https://registry.example",
   "sub": "provider-user-123",
   "iat": 1798390800,
   "exp": 1798391100,
-  "jti": "unique-assertion-id",
-  "nonce": "provisioning-transaction-nonce",
+  "jti": "5f1c2b7e-0d3a-4e58-9a61-2c8f4b7d9e10",
+  "nonce": "Qm9vdHN0cmFwLW5vbmNlLTg0Mg",
   "organization_id": "org-456",
   "organization_name": "Acme",
   "role": "organization-administrator",
@@ -2411,7 +2761,242 @@ Example file: [`https://github.com/context-retrieval-protocol/car-specification/
 }
 ```
 
-The `authority_ids` array MUST contain complete authority identifiers and MUST NOT contain wildcard patterns. The registry MUST validate the JWT signature and claims as specified in Section 9.6.
+#### 14.11.5 Provider Registration Request JSON Schema
+
+A provider submits this request to apply for registration at a registry (Section 9.1). It MUST NOT contain private keys or client secrets.
+
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provider-registration-request.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provider-registration-request.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provider-registration-request.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provider-registration-request.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/provider-registration-request.schema.json",
+  "title": "CAR Provider Registration Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "domain",
+    "issuer",
+    "jwksUri",
+    "returnUriOrigins",
+    "provisioningAssertionEndpoint",
+    "registryClientId",
+    "administratorRoles",
+    "tokenEndpointAuthMethod"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253
+    },
+    "issuer": {
+      "type": "string",
+      "format": "uri"
+    },
+    "jwksUri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "returnUriOrigins": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "format": "uri"
+      },
+      "uniqueItems": true
+    },
+    "provisioningAssertionEndpoint": {
+      "type": "string",
+      "format": "uri"
+    },
+    "registryClientId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "administratorRoles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "uniqueItems": true
+    },
+    "tokenEndpointAuthMethod": {
+      "type": "string",
+      "enum": ["private_key_jwt", "client_secret_basic"]
+    },
+    "contacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      },
+      "uniqueItems": true
+    },
+    "documentationUri": {
+      "type": "string",
+      "format": "uri"
+    }
+  }
+}
+```
+
+#### 14.11.6 Provider Registration Response JSON Schema
+
+The registry answers a provider registration request with the assigned `providerId`, the registration status and, while the status is `pending`, a domain challenge (Section 9.2).
+
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provider-registration-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provider-registration-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provider-registration-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provider-registration-response.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/provider-registration-response.schema.json",
+  "title": "CAR Provider Registration Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["providerId", "status"],
+  "properties": {
+    "providerId": {
+      "type": "string",
+      "format": "uri"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "active", "suspended", "revoked"]
+    },
+    "challenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "name", "value"],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["dns-txt", "https-well-known"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "value": {
+          "type": "string",
+          "minLength": 22,
+          "maxLength": 512
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "clientSecret": {
+      "type": "string",
+      "minLength": 22,
+      "maxLength": 512
+    }
+  },
+  "if": {
+    "properties": {"status": {"const": "pending"}}
+  },
+  "then": {
+    "required": ["challenge"]
+  }
+}
+```
+
+For the `dns-txt` method, `name` is the DNS name of the TXT record. For the `https-well-known` method, it is the URL at which the value is served. The `clientSecret` is present only when the provider registered with `client_secret_basic` (Section 9.3), and only in the response that issues it.
+
+#### 14.11.7 Provisioning Token Response JSON Schema
+
+The registry answers a successful code exchange (Section 9.10) with the tenant, the provider's organization identifier in URI form (Section 9.5), the namespace allocation record (Section 14.11.3), the provider client and the registry endpoints the provider uses.
+
+Schema file: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provisioning-token-response.schema.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/schemas/provider-provisioning/0.12/provisioning-token-response.schema.json) · Example: [`https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provisioning-token-response.example.json`](https://github.com/context-retrieval-protocol/car-specification/blob/main/examples/provider-provisioning/0.12/provisioning-token-response.example.json)
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/provisioning-token-response.schema.json",
+  "title": "CAR Provisioning Token Response",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "organizationId", "allocation", "client", "endpoints"],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "organizationId": {
+      "type": "string",
+      "format": "uri"
+    },
+    "allocation": {
+      "$ref": "https://contextauthorityregistry.org/schemas/provider-provisioning/0.12/namespace-allocation.schema.json"
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clientId", "tokenEndpointAuthMethod", "tokenEndpoint"],
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "tokenEndpointAuthMethod": {
+          "type": "string",
+          "enum": ["private_key_jwt", "client_secret_basic"]
+        },
+        "tokenEndpoint": {
+          "type": "string",
+          "format": "uri"
+        },
+        "clientSecret": {
+          "type": "string",
+          "minLength": 22,
+          "maxLength": 512
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"tokenEndpointAuthMethod": {"const": "client_secret_basic"}}
+          },
+          "then": {"required": ["clientSecret"]},
+          "else": {"not": {"required": ["clientSecret"]}}
+        }
+      ]
+    },
+    "endpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registration"],
+      "properties": {
+        "registration": {
+          "type": "string",
+          "format": "uri"
+        },
+        "mcp": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    }
+  }
+}
+```
+
+The `client.tokenEndpoint` is where the provider client obtains the tokens it presents to the registration endpoint.
 
 ## 15. Registration and Lifecycle Management
 
@@ -2690,7 +3275,7 @@ Federation MUST NOT silently elevate the trust status of a registration.
 
 ### 19.7 Provider Authentication and Compromise
 
-A registry supporting provider provisioning MUST authenticate provider back-end requests using credentials bound to the registered provider. Provider credentials MUST be revocable.
+A registry supporting provider provisioning MUST authenticate provider back-end requests using credentials bound to the registered provider, by the OAuth 2.0 client authentication methods of Section 9.3. `private_key_jwt` avoids a secret shared between provider and registry and is RECOMMENDED. Provider credentials MUST be revocable.
 
 A registry MUST support suspension of a provider and MUST reject provider-originated registration operations while the provider is suspended or revoked.
 
@@ -2706,6 +3291,8 @@ Assertions MUST be audience-bound to the intended registry, transaction-bound us
 
 A registry MUST validate the assertion's organization and administrator claims and MUST NOT accept a provider assertion for a different registered provider.
 
+An assertion MUST be explicitly typed (`car-provisioning+jwt`), so that an ID token or access token cannot be presented in its place, and MUST be signed with an asymmetric algorithm; registries MUST reject `none` and symmetric algorithms. Its audience MUST be the single `registryId` of the intended registry. Registries MUST remember each `jti` until its assertion expires, and MUST check that the assertion's `sub` and `nonce` match the ID token it was exchanged for (Section 9.9).
+
 ### 19.9 Tenant Isolation and Namespace Allocation
 
 A registry MUST enforce tenant isolation for provider registration operations. A provider client MUST be restricted to the tenant and authority identifiers covered by its active allocation.
@@ -2719,6 +3306,8 @@ A registry MUST prevent overlapping allocations where overlap could permit one t
 A registry MUST validate provider return URIs against the registered provider configuration. Authorization codes MUST be short-lived, single-use and bound to the provider and provisioning transaction.
 
 The provider back end MUST authenticate during code exchange. A registry MUST NOT expose provider client credentials or authorization codes to unvalidated browser origins.
+
+The registry's sign-in at the provider MUST use the authorization code flow with PKCE (`S256`) and a `nonce` (Section 9.3). A one-time code MUST expire within 5 minutes. A code presented a second time MUST be refused, and the registry SHOULD revoke the provider client issued for it, because the code may have been intercepted (Section 9.10).
 
 ### 19.11 Provider Disconnection
 
@@ -2784,14 +3373,16 @@ A CA Provider conforming to the provider provisioning model MUST:
 
 1. Maintain a registered provider identity with the registry.
 2. Authenticate provider back-end requests using its registered credentials.
-3. Initiate provisioning only through the registry's published provisioning metadata and endpoint.
-4. Issue valid signed provisioning assertions for authorized organization administrators.
+3. Initiate provisioning only through the registry's published provisioning metadata and endpoint, using the start request of Section 9.8.
+4. Issue valid signed provisioning assertions for authorized organization administrators, through OAuth 2.0 Token Exchange at its registered provisioning assertion endpoint (Section 9.9).
 5. Identify the organization and complete authority identifiers in each provisioning assertion.
 6. Restrict registration operations to the tenant and identifiers allocated by the registry.
 7. Keep provider-maintained CADs accurate and synchronized.
 8. Protect provider credentials and signing keys and support key rotation.
 9. Respect registry and tenant publication, review and visibility policies.
 10. Cease operations when provider authorization is suspended, revoked or disconnected.
+11. Register each registry it provisions with as an OpenID Connect client at its issuer, with the registry's published `callbackUri` (Section 9.3).
+12. Identify the served organization in provider-hosted CADs by the identifier form of Section 9.5.
 
 ### 20.5 CAR-Compatible Discovery Client
 
@@ -2823,9 +3414,8 @@ The core CAD, registry-operation and provider-provisioning schemas are defined i
 10. **Registry selection:** How does an agent discover which registry or registries it should consult?
 11. **Registry governance:** Should CAR define a registry governance model, or leave this to independent operators?
 12. **MCP operation binding:** Which exact MCP tool names and binding conventions should be used for the logical registry operations defined in Section 14? The request, response, pagination and error data structures are defined in Section 14.9.
-13. **Provider assertion profile:** Should CAR publish a formal JWT profile with registered claim names and a standardized algorithm policy, or should these details be maintained in a separate provider-provisioning profile?
-14. **Provider organization identity:** Should CAR define an optional interoperable organization identifier discovery mechanism, beyond the provider-scoped organization identifier used during provisioning?
-15. **Provider namespace syntax:** Which URI namespace-prefix matching and normalization rules should be standardized to ensure consistent allocation enforcement across registries?
+13. **Provider organization identity:** Should CAR define an optional interoperable organization identifier discovery mechanism, beyond the provider-scoped organization identifier used during provisioning?
+14. **Provider registration endpoint:** Section 9.1 standardizes the content of a provider registration request but leaves its delivery channel registry-defined. Should CAR also standardize the endpoint and its error responses?
 
 ## 22. Architectural Principles
 

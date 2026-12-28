@@ -1,0 +1,10 @@
+{
+  "providerId": "https://provider.example",
+  "status": "pending",
+  "challenge": {
+    "method": "dns-txt",
+    "name": "_car-provider-challenge.provider.example",
+    "value": "car-provider=8VQ3nT0bWk2s7Jx1aPzLrE5u",
+    "expiresAt": "2027-01-03T15:00:00Z"
+  }
+}

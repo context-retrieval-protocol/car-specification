@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Proposed, open for review |
+| **Status** | Accepted, 27 December 2026: adopted in [Working Draft 0.12](../changelog/working-draft-0.12.md) |
 | **Date** | 27 December 2026 |
 | **Applies to** | Working Draft 0.11, section 9 (CA Providers and Delegated Registration) and section 14.11 (Provider Provisioning Schemas) |
 | **Target** | Working Draft 0.12 |
 | **Answers open questions** | 13 (provider assertion profile), 14 (provider organization identity), 15 (provider namespace syntax) |
+| **Note on adoption** | Working Draft 0.12 answers open questions 13 and 15. Question 14 stays open: the URI form in section 8 of this proposal gives a provider's own organization identifier a URI, but it is not the interoperable organization identity that question asks about. |
 
 This proposal is not normative. The text under "Proposed text" in each section shows how the change would read in the specification if it is accepted.
 

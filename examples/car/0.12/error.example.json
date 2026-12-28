@@ -1,0 +1,9 @@
+{
+  "code": "version-conflict",
+  "message": "The expected CAD version 0.9.0 does not match the registered version 1.0.0.",
+  "retryable": false,
+  "details": [
+    "Retrieve the current description and resubmit the update with expectedVersion 1.0.0."
+  ],
+  "correlationId": "req-7f3c2a"
+}
