@@ -1,0 +1,24 @@
+{
+  "providerId": "https://provider.example",
+  "name": "Example CA Provider",
+  "domain": "provider.example",
+  "issuer": "https://login.provider.example",
+  "jwksUri": "https://login.provider.example/jwks",
+  "returnUriOrigins": [
+    "https://app.provider.example"
+  ],
+  "provisioningAssertionEndpoint": "https://login.provider.example/car/provisioning-assertion",
+  "registryClientId": "registry-example",
+  "administratorRoles": [
+    "organization-administrator"
+  ],
+  "tokenEndpointAuthMethod": "private_key_jwt",
+  "contacts": [
+    "mailto:registry-operations@provider.example"
+  ],
+  "documentationUri": "https://provider.example/docs/car",
+  "status": "active",
+  "version": "3",
+  "verifiedAt": "2026-12-27T15:10:00Z",
+  "verificationMethod": "dns-txt"
+}

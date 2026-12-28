@@ -1,0 +1,23 @@
+{
+  "specification": "CAR Provider Provisioning",
+  "version": "0.12",
+  "supported": true,
+  "registryId": "https://registry.example",
+  "provisioningEndpoint": "https://registry.example/provision",
+  "callbackUri": "https://registry.example/provision/callback",
+  "tokenEndpoint": "https://registry.example/provision/token",
+  "providerRegistrationEndpoint": "https://registry.example/providers",
+  "acceptedProviders": [
+    "https://provider.example"
+  ],
+  "supportedAuthorizationProtocols": [
+    "openid-connect"
+  ],
+  "supportedVerificationMethods": [
+    "dns-txt"
+  ],
+  "supportedTokenEndpointAuthMethods": [
+    "private_key_jwt"
+  ],
+  "documentationUri": "https://registry.example/docs/provider-provisioning"
+}

@@ -1,0 +1,29 @@
+{
+  "authorityId": "urn:example:context-authority:enterprise-architecture",
+  "endpoints": [
+    {
+      "endpointId": "primary",
+      "uri": "https://example.com/mcp",
+      "transport": "streamable-http",
+      "protocolVersions": {
+        "mcp": [
+          "version-to-be-specified"
+        ],
+        "crp": [
+          "0.7"
+        ]
+      },
+      "capabilityIds": [
+        "urn:crp:capability:context-resolution"
+      ],
+      "authentication": {
+        "required": true,
+        "schemes": [
+          "oauth2"
+        ]
+      },
+      "status": "available"
+    }
+  ],
+  "retrievedAt": "2026-12-23T15:05:00Z"
+}

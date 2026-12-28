@@ -1,0 +1,32 @@
+{
+  "tenantId": "acme",
+  "organizationId": "urn:car:provider:provider.example:org:org-456",
+  "allocation": {
+    "allocationId": "urn:example:allocation:provider-example:org-456",
+    "providerId": "https://provider.example",
+    "tenantId": "acme",
+    "organizationId": "org-456",
+    "allocationType": "explicit-identifiers",
+    "authorityIds": [
+      "urn:car:provider.example:acme-steering",
+      "urn:car:provider.example:acme-architecture"
+    ],
+    "permissions": [
+      "registration:create",
+      "registration:update",
+      "registration:read",
+      "registration:withdraw"
+    ],
+    "status": "active",
+    "createdAt": "2026-12-27T15:20:00Z"
+  },
+  "client": {
+    "clientId": "provider-client-acme",
+    "tokenEndpointAuthMethod": "private_key_jwt",
+    "tokenEndpoint": "https://registry.example/t/acme/oauth/token"
+  },
+  "endpoints": {
+    "registration": "https://registry.example/t/acme/v1/registrations",
+    "mcp": "https://registry.example/t/acme/mcp"
+  }
+}

@@ -2,7 +2,7 @@
 
 | Document | Version | Date | Status |
 |---|---|---|---|
-| [context-authority-registry.md](context-authority-registry.md) | Working Draft 0.11 | 27 December 2026 | Working draft, open for review |
+| [context-authority-registry.md](context-authority-registry.md) | Working Draft 0.12 | 27 December 2026 | Working draft, open for review |
 
 A working draft is published for review and discussion. It is not a released version: its requirements may still change, and its open design questions are listed in section 21. A version becomes normative only when it is released, as described in the [changelog](../changelog/).
 
